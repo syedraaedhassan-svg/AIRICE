@@ -40,6 +40,52 @@ class Exchange(Base):
     status: Mapped[str] = mapped_column(String(20), default="Pending", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
+class SavedStudent(Base):
+    __tablename__ = "saved_students"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    saved_student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+class Message(Base):
+    __tablename__ = "messages"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    exchange_id: Mapped[int] = mapped_column(ForeignKey("exchanges.id"), index=True)
+    sender_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    receiver_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+class SessionPlan(Base):
+    __tablename__ = "session_plans"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    exchange_id: Mapped[int] = mapped_column(ForeignKey("exchanges.id"), index=True)
+    proposer_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    scheduled_for: Mapped[datetime] = mapped_column(DateTime)
+    mode: Mapped[str] = mapped_column(String(30), default="Online")
+    location: Mapped[str] = mapped_column(String(220), default="")
+    notes: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="Proposed")
+
+class Review(Base):
+    __tablename__ = "reviews"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    exchange_id: Mapped[int] = mapped_column(ForeignKey("exchanges.id"), index=True)
+    reviewer_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    reviewee_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    rating: Mapped[int] = mapped_column(Integer)
+    comment: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    recipient_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    title: Mapped[str] = mapped_column(String(140))
+    body: Mapped[str] = mapped_column(Text, default="")
+    is_read: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
 def get_database():
     url = os.getenv("DATABASE_URL")
     if not url:
@@ -80,6 +126,9 @@ def setup_database():
     return sessionmaker(bind=engine, expire_on_commit=False)
 
 SessionLocal = setup_database()
+
+def notify(db, recipient_id, title, body=''):
+    db.add(Notification(recipient_id=recipient_id, title=title, body=body))
 
 def norm(value):
     return " ".join((value or "").strip().lower().split())
@@ -303,8 +352,10 @@ with SessionLocal() as db:
     st.markdown('<div class="hero"><div class="eyebrow">A CAMPUS COMMUNITY, POWERED BY COLLABORATION</div><h1>SkillSwap</h1><p>Trade what you know. Learn what you love. No money. Just skills.</p></div>',unsafe_allow_html=True)
     with st.sidebar:
         st.markdown("## SKILLSWAP")
+        unread_count=db.query(Notification).filter(Notification.recipient_id==current.id,Notification.is_read==False).count()
+        st.caption(f"🔔 {unread_count} unread notification(s)")
         st.caption(f"Signed in as {current.name}")
-        page=st.radio("NAVIGATION",["Overview","Discover skills","Smart matches","Exchange requests","My profile"],label_visibility="visible")
+        page=st.radio("NAVIGATION",["Overview","Discover skills","Smart matches","Exchange requests","Messages","Schedule sessions","Saved students","Reviews","Notifications","My profile"],label_visibility="visible")
         st.markdown("---")
         if st.button("Sign out",use_container_width=True):
             st.session_state.authenticated=False; st.session_state.student_id=None
