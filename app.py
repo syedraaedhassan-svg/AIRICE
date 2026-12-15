@@ -443,7 +443,9 @@ with SessionLocal() as db:
                             elif db.query(Exchange).filter(Exchange.sender_id==current.id,Exchange.receiver_id==person.id,Exchange.status.in_(["Pending","Accepted"])).first():
                                 st.info("You already have an active request with this student.")
                             else:
-                                db.add(Exchange(sender_id=current.id,receiver_id=person.id,skill_from_receiver=skill,skill_from_sender=my_offer,message=f"I'd love to learn {skill} and can teach {my_offer}.")); db.commit(); st.success("Exchange request sent!"); st.rerun()
+                                db.add(Exchange(sender_id=current.id,receiver_id=person.id,skill_from_receiver=skill,skill_from_sender=my_offer,message=f"I'd love to learn {skill} and can teach {my_offer}."))
+                                notify(db,person.id,"New skill exchange request",f"{current.name} wants to exchange {my_offer} for {skill}.")
+                                db.commit(); st.success("Exchange request sent!"); st.rerun()
                         elif not current:
                             st.caption("Create a profile to request")
 
@@ -483,7 +485,9 @@ with SessionLocal() as db:
                         elif db.query(Exchange).filter(Exchange.sender_id==current.id,Exchange.receiver_id==person.id,Exchange.status.in_(["Pending","Accepted"])).first():
                             st.info("You already have an active request with this student.")
                         else:
-                            db.add(Exchange(sender_id=current.id,receiver_id=person.id,skill_from_receiver=learn[0][0],skill_from_sender=teach[0][0],message=f"Let's exchange {learn[0][0]} for {teach[0][0]}.")); db.commit(); st.success("Request sent!"); st.rerun()
+                            db.add(Exchange(sender_id=current.id,receiver_id=person.id,skill_from_receiver=learn[0][0],skill_from_sender=teach[0][0],message=f"Let's exchange {learn[0][0]} for {teach[0][0]}."))
+                            notify(db,person.id,"New skill exchange request",f"{current.name} proposed a two-way exchange.")
+                            db.commit(); st.success("Request sent!"); st.rerun()
 
     elif page == "Exchange requests":
         st.subheader("📨 Exchange dashboard")
@@ -504,9 +508,11 @@ with SessionLocal() as db:
                         if ex.status=="Pending":
                             x,y=st.columns(2)
                             with x:
-                                if st.button("Accept",key=f"accept_{ex.id}",type="primary",use_container_width=True): ex.status="Accepted"; db.commit(); st.rerun()
+                                if st.button("Accept",key=f"accept_{ex.id}",type="primary",use_container_width=True):
+                                    ex.status="Accepted"; notify(db,ex.sender_id,"Exchange accepted",f"{current.name} accepted your skill exchange."); db.commit(); st.rerun()
                             with y:
-                                if st.button("Decline",key=f"decline_{ex.id}",use_container_width=True): ex.status="Rejected"; db.commit(); st.rerun()
+                                if st.button("Decline",key=f"decline_{ex.id}",use_container_width=True):
+                                    ex.status="Rejected"; notify(db,ex.sender_id,"Exchange declined",f"{current.name} declined your request."); db.commit(); st.rerun()
                         elif ex.status=="Accepted":
                             if st.button("Mark completed",key=f"done_in_{ex.id}"): ex.status="Completed"; db.commit(); st.rerun()
             with tab2:
