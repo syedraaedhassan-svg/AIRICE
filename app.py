@@ -420,6 +420,11 @@ with SessionLocal() as db:
                         st.write(f"👤 {person.name} · {person.university or 'University student'}")
                         st.caption(person.bio or "Open to sharing knowledge with fellow students.")
                     with right:
+                        already_saved=db.query(SavedStudent).filter(SavedStudent.student_id==current.id,SavedStudent.saved_student_id==person.id).first()
+                        if already_saved:
+                            st.caption("🔖 Saved")
+                        elif st.button("＋ Save student",key=f"save_{person.id}_{skill}",use_container_width=True):
+                            db.add(SavedStudent(student_id=current.id,saved_student_id=person.id)); db.commit(); st.rerun()
                         if current and st.button("Request exchange",key=f"req_{person.id}_{skill}",type="primary",use_container_width=True):
                             my_wants={norm(x):x for x in skills_for(current,"want")}
                             their_wants={norm(x):x for x in skills_for(person,"want")}
