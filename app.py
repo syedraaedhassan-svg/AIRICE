@@ -59,6 +59,24 @@ def get_database():
 def setup_database():
     engine = get_database()
     Base.metadata.create_all(engine)
+
+    # Safe, additive migration for databases created by earlier SkillSwap builds.
+    # SQLAlchemy create_all() creates new tables but does not add columns to existing tables.
+    required_student_columns = {
+        "university": "VARCHAR(180) NOT NULL DEFAULT ''",
+        "bio": "TEXT NOT NULL DEFAULT ''",
+        "avatar_data": "TEXT",
+        "password_hash": "VARCHAR(255)",
+        "created_at": "TIMESTAMP",
+    }
+    existing_columns = {column["name"] for column in inspect(engine).get_columns("students")}
+    with engine.begin() as connection:
+        for column_name, sql_type in required_student_columns.items():
+            if column_name not in existing_columns:
+                connection.execute(
+                    text(f'ALTER TABLE students ADD COLUMN "{column_name}" {sql_type}')
+                )
+
     return sessionmaker(bind=engine, expire_on_commit=False)
 
 SessionLocal = setup_database()
