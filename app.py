@@ -691,11 +691,18 @@ with SessionLocal() as db:
 
     secondary_pages=["Skill validation","Learning circles","Project showcase","Exchange requests","Messages","Schedule sessions","Saved students","Reviews","Notifications","My profile"]
 
+    # Keep the two navigation groups mutually exclusive.
+    if "active_page" not in st.session_state: st.session_state.active_page="Overview"
+    if "top_nav" not in st.session_state: st.session_state.top_nav="Overview"
+    if "side_nav" not in st.session_state: st.session_state.side_nav=None
+
     def _sync_top_nav():
         st.session_state.active_page=st.session_state.top_nav
+        st.session_state.side_nav=None
 
     def _sync_side_nav():
         st.session_state.active_page=st.session_state.side_nav
+        st.session_state.top_nav=None
 
     with st.sidebar:
         st.markdown("""
@@ -717,7 +724,7 @@ with SessionLocal() as db:
         st.caption(f"🔔 {unread_count} unread notification(s)")
         st.caption(f"Signed in as {current.name}")
         st.markdown('<div class="sidebar-section-label">YOUR WORKSPACE</div>',unsafe_allow_html=True)
-        page_side=st.radio("MORE",secondary_pages,index=secondary_pages.index(st.session_state.get("active_page")) if st.session_state.get("active_page") in secondary_pages else 0,label_visibility="collapsed",key="side_nav",on_change=_sync_side_nav)
+        page_side=st.radio("MORE",secondary_pages,index=secondary_pages.index(st.session_state.get("active_page")) if st.session_state.get("active_page") in secondary_pages else None,label_visibility="collapsed",key="side_nav",on_change=_sync_side_nav)
         st.markdown("---")
         if st.button("Sign out",use_container_width=True):
             st.session_state.authenticated=False; st.session_state.student_id=None
@@ -729,7 +736,7 @@ with SessionLocal() as db:
         st.caption("AIRICE '26 · Vibe Coding Challenge")
     top_pages=["Overview","Discover skills","Smart matches"]
     st.markdown('<div class="top-navigation-label">PEERRELAY / CAMPUS NETWORK</div>',unsafe_allow_html=True)
-    page_top=st.radio("MAIN NAVIGATION",top_pages,index=top_pages.index(st.session_state.get("active_page")) if st.session_state.get("active_page") in top_pages else 0,horizontal=True,label_visibility="collapsed",key="top_nav",on_change=_sync_top_nav)
+    page_top=st.radio("MAIN NAVIGATION",top_pages,index=top_pages.index(st.session_state.get("active_page")) if st.session_state.get("active_page") in top_pages else None,horizontal=True,label_visibility="collapsed",key="top_nav",on_change=_sync_top_nav)
     page=st.session_state.get("active_page",page_top)
     if page not in top_pages and page not in secondary_pages:
         page="Overview"
@@ -820,23 +827,24 @@ with SessionLocal() as db:
                 st.write("• Coding, AI and data science")
         
 
-    st.markdown("""
-    <section class="hero hero-grid">
-      <div class="hero-copy">
-        <div class="eyebrow">A CAMPUS COMMUNITY · BUILT TO CONNECT</div>
-        <h1>PEER<span>RELAY</span></h1>
-        <p>Pass knowledge forward. Find your people. Build something together.</p>
-        <div class="hero-tags"><span>01 / TEACH</span><span>02 / CONNECT</span><span>03 / GROW</span></div>
-      </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-        <div class="person person-a"><b></b><i></i><small>SHARE</small></div>
-        <div class="person person-b"><b></b><i></i><small>LEARN</small></div>
-        <div class="relay-line"><span>↗</span><span>↙</span></div>
-        <div class="relay-core">PR</div>
-      </div>
-    </section>
-    """,unsafe_allow_html=True)
+    if page == "Overview":
+        st.markdown("""
+        <section class="hero hero-grid">
+          <div class="hero-copy">
+            <div class="eyebrow">A CAMPUS COMMUNITY · BUILT TO CONNECT</div>
+            <h1>PEER<span>RELAY</span></h1>
+            <p>Pass knowledge forward. Find your people. Build something together.</p>
+            <div class="hero-tags"><span>01 / TEACH</span><span>02 / CONNECT</span><span>03 / GROW</span></div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+            <div class="person person-a"><b></b><i></i><small>SHARE</small></div>
+            <div class="person person-b"><b></b><i></i><small>LEARN</small></div>
+            <div class="relay-line"><span>↗</span><span>↙</span></div>
+            <div class="relay-core">PR</div>
+          </div>
+        </section>
+        """,unsafe_allow_html=True)
     if page == "Overview":
         if True:
             all_exchanges = db.query(Exchange).filter((Exchange.sender_id == current.id) | (Exchange.receiver_id == current.id)).all()
@@ -864,16 +872,17 @@ with SessionLocal() as db:
                 if st.button("📨 View requests",use_container_width=True): st.session_state.active_page="Exchange requests"; st.rerun()
 
     elif page == "Discover skills":
-        st.markdown("""
+        directory_total=sum(1 for person in students if person.id != current.id and skills_for(person,"offer"))
+        st.markdown(f"""
         <div class="discover-head">
           <div><div class="discover-kicker">THE CAMPUS NETWORK</div><h1>Discover <span>students.</span></h1>
           <p>Find people to learn from, teach with, and build alongside.</p></div>
-          <div class="discover-stat"><strong>01</strong><small>DISCOVER · CONNECT · GROW</small></div>
+          <div class="discover-stat"><strong>{directory_total}</strong><small>STUDENT PROFILES</small></div>
         </div>""", unsafe_allow_html=True)
 
         all_offered=sorted({x.name for person in students if person.id != current.id for x in person.skills if x.kind=="offer"},key=str.lower)
         categories={"All":[""],"Web Dev":["web","html","css","javascript","react","node"],"AI/ML":["ai","machine learning","python","data"],"Design":["design","figma","illustration","ui","ux"],"Communication":["speaking","writing","language","presentation"],"Music":["music","guitar","piano"],"Business":["business","marketing","finance","startup"],"Robotics":["robot","arduino","electronics"]}
-        left,center,right=st.columns([0.78,2.05,1.02],gap="medium")
+        left,center=st.columns([0.78,3.07],gap="medium")
         with left:
             st.markdown('<div class="filter-title">⌕ FILTERS</div><div class="filter-label">SEARCH DIRECTORY</div>',unsafe_allow_html=True)
             query=st.text_input("Search",placeholder="Name, skill, interest…",label_visibility="collapsed",key="discover_query")
@@ -953,13 +962,6 @@ with SessionLocal() as db:
                                     db.add(Exchange(sender_id=current.id,receiver_id=person.id,skill_from_receiver=learn,skill_from_sender=teach,message=f"I'd like to learn {learn} and can teach {teach}."))
                                     notify(db,person.id,"New skill exchange request",f"{current.name} proposed an exchange."); db.commit(); st.success("Request sent."); st.rerun()
                         else: st.button("View learner profile",key=f"profile_{person.id}",disabled=True,use_container_width=True)
-        with right:
-            st.markdown('<div class="match-panel"><div class="match-kicker">✦ AI MATCHMAKER</div><h3>Find your people.</h3><p>Describe what you want to learn or build. The matcher looks for students with relevant skills and shared interests.</p></div>',unsafe_allow_html=True)
-            assistant_query=st.text_area("Ask the matchmaker",placeholder="I want to learn Python and find people interested in robotics…",height=145,label_visibility="collapsed",key="discover_ai_query")
-            if st.button("✦ Find matches",type="primary",use_container_width=True,key="discover_ai_go"):
-                st.session_state.ai_match_query=assistant_query.strip()
-                st.session_state.ai_panel_open=True; st.rerun()
-            st.markdown('<div class="match-tip"><b>TRY ASKING</b><br>“Who can help me learn UI design?”<br><br>“Find robotics enthusiasts.”<br><br>“I can teach Python and want to learn AI.”</div>',unsafe_allow_html=True)
 
     elif page == "Skill validation":
         st.markdown('<div class="discover-head"><div><div class="discover-kicker">BUILD TRUST WITH PROOF</div><h1>Skill <span>validation.</span></h1><p>Submit evidence and complete a short knowledge check for a skill you offer.</p></div></div>',unsafe_allow_html=True)
@@ -1186,7 +1188,8 @@ with SessionLocal() as db:
                         db.delete(item); db.commit(); st.rerun()
 
     elif page == "Learning circles":
-        st.markdown('<div class="discover-head"><div><div class="discover-kicker">LEARN TOGETHER</div><h1>Learning <span>circles.</span></h1><p>Build a small peer group around a skill, shared goal or creative project.</p></div><div class="discover-stat"><strong>02</strong><small>CREATE · JOIN · COLLABORATE</small></div></div>',unsafe_allow_html=True)
+        circles=db.query(LearningCircle).order_by(LearningCircle.created_at.desc()).all()
+        st.markdown(f'<div class="discover-head"><div><div class="discover-kicker">LEARN TOGETHER</div><h1>Learning <span>circles.</span></h1><p>Build a small peer group around a skill, shared goal or creative project.</p></div><div class="discover-stat"><strong>{len(circles)}</strong><small>ACTIVE LEARNING CIRCLES</small></div></div>',unsafe_allow_html=True)
         with st.expander("＋ CREATE A LEARNING CIRCLE",expanded=False):
             with st.form("create_learning_circle"):
                 circle_title=st.text_input("Circle name",placeholder="e.g. Weekend Python Lab")
@@ -1202,7 +1205,6 @@ with SessionLocal() as db:
                         db.add(circle); db.flush()
                         db.add(CircleMember(circle_id=circle.id,student_id=current.id))
                         db.commit(); st.success("Your learning circle is live."); st.rerun()
-        circles=db.query(LearningCircle).order_by(LearningCircle.created_at.desc()).all()
         if not circles:
             st.info("No circles yet. Create the first one and invite other students.")
         for circle in circles:
@@ -1228,7 +1230,8 @@ with SessionLocal() as db:
                     st.caption("Members: "+(", ".join(p.name for p in peers if p) if peers else "You're the first member — invite peers from Discover skills."))
 
     elif page == "Project showcase":
-        st.markdown('<div class="discover-head"><div><div class="discover-kicker">SHOW WHAT YOU CAN DO</div><h1>Project <span>showcase.</span></h1><p>A living portfolio of things students have built, designed, researched or created.</p></div><div class="discover-stat"><strong>03</strong><small>MAKE · SHARE · INSPIRE</small></div></div>',unsafe_allow_html=True)
+        projects=db.query(ProjectShowcase).order_by(ProjectShowcase.created_at.desc()).all()
+        st.markdown(f'<div class="discover-head"><div><div class="discover-kicker">SHOW WHAT YOU CAN DO</div><h1>Project <span>showcase.</span></h1><p>A living portfolio of things students have built, designed, researched or created.</p></div><div class="discover-stat"><strong>{len(projects)}</strong><small>PROJECTS SHARED</small></div></div>',unsafe_allow_html=True)
         with st.expander("＋ ADD A PROJECT",expanded=False):
             with st.form("add_showcase_project"):
                 project_title=st.text_input("Project title",placeholder="What did you create?")
@@ -1242,7 +1245,6 @@ with SessionLocal() as db:
                     else:
                         db.add(ProjectShowcase(student_id=current.id,title=project_title.strip(),skill=project_skill.strip(),description=project_desc.strip(),demo_url=project_url.strip()))
                         db.commit(); st.success("Project published to the showcase."); st.rerun()
-        projects=db.query(ProjectShowcase).order_by(ProjectShowcase.created_at.desc()).all()
         if not projects:
             st.info("The showcase is ready for its first project. Add something you've made.")
         for project in projects:
