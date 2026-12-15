@@ -1,4 +1,4 @@
-import os
+import os, hashlib, hmac, secrets
 from datetime import datetime
 import streamlit as st
 from sqlalchemy import create_engine, String, Integer, DateTime, ForeignKey, Text, select
@@ -16,6 +16,7 @@ class Student(Base):
     email: Mapped[str] = mapped_column(String(180), unique=True, index=True)
     university: Mapped[str] = mapped_column(String(180), default="")
     bio: Mapped[str] = mapped_column(Text, default="")
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     skills: Mapped[list["Skill"]] = relationship(back_populates="student", cascade="all, delete-orphan")
 
@@ -90,77 +91,147 @@ def compatible_pairs(students, current_id=None):
                 pairs.append((person, offered, wanted))
     return pairs
 
-# Visual system
+# Visual system — strict red, black and white identity
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
-:root{--ink:#18233b;--muted:#718096;--line:#e8edf4;--blue:#536dfe;--mint:#dff8ef}
+:root{--ink:#111;--muted:#777;--line:#e8e8e8;--red:#d71920}
 html,body,[class*="css"]{font-family:'DM Sans',sans-serif}
-.stApp{background:linear-gradient(145deg,#f7f9ff 0%,#f5fbfa 52%,#f8f9ff 100%);color:var(--ink)}
-.block-container{padding-top:2rem;max-width:1240px}
-h1,h2,h3{font-family:'Manrope',sans-serif;color:#18233b}
-.hero{padding:28px 30px;border-radius:22px;background:linear-gradient(115deg,#172554,#3449a8 68%,#6278ff);color:white;margin-bottom:22px;box-shadow:0 14px 35px #253b801b}
-.hero h1{color:white;font-size:36px;margin:0 0 6px}.hero p{color:#dce5ff;margin:0;font-size:15px}
-.eyebrow{letter-spacing:2px;text-transform:uppercase;font-size:11px;font-weight:800;color:#a8b9ff}
-.panel{background:white;border:1px solid #e8edf4;border-radius:18px;padding:20px 22px;box-shadow:0 8px 24px #1e31500a;margin-bottom:14px}
-.metric{background:white;border:1px solid #e8edf4;border-radius:16px;padding:17px 18px}
-.metric .num{font-size:29px;font-weight:800;color:#273a80;font-family:Manrope}.metric .lbl{font-size:12px;color:#718096;font-weight:700;text-transform:uppercase;letter-spacing:1px}
-.pill{display:inline-block;background:#edf1ff;color:#4358c9;border-radius:99px;padding:5px 10px;font-size:12px;font-weight:700;margin:3px 4px 3px 0}
-.small-muted{color:#718096;font-size:13px}
-.stButton>button{border-radius:11px;font-weight:700;border:1px solid #dfe5f0;min-height:40px}
-.stButton>button[kind="primary"]{background:#536dfe;border-color:#536dfe}
-[data-testid="stSidebar"]{background:#fff;border-right:1px solid #e8edf4}
-[data-testid="stSidebar"] .stRadio label{font-weight:600}
-div[data-testid="stForm"]{background:white;border:1px solid #e8edf4;border-radius:16px;padding:18px}
-.stTextInput input,.stTextArea textarea,.stSelectbox div[data-baseweb="select"]{border-radius:10px}
+.stApp{background:#f7f7f7;color:#111}.block-container{padding-top:2rem;max-width:1240px}
+h1,h2,h3{font-family:'Manrope',sans-serif;color:#111}
+.hero{padding:30px;border-radius:18px;background:#111;color:white;margin-bottom:22px;border-left:7px solid #d71920}
+.hero h1{color:white;font-size:36px;margin:0 0 6px}.hero p{color:#eee;margin:0;font-size:15px}
+.eyebrow{letter-spacing:2px;text-transform:uppercase;font-size:11px;font-weight:800;color:#ff555b}
+.panel,.metric{background:white;border:1px solid #e8e8e8;border-radius:16px;padding:20px;box-shadow:0 8px 24px #00000008;margin-bottom:14px}
+.metric .num{font-size:29px;font-weight:800;color:#d71920;font-family:Manrope}.metric .lbl{font-size:12px;color:#777;font-weight:700;text-transform:uppercase;letter-spacing:1px}
+.pill{display:inline-block;background:#fff0f0;color:#b5121b;border:1px solid #ffd5d7;border-radius:99px;padding:5px 10px;font-size:12px;font-weight:700;margin:3px 4px 3px 0}
+.small-muted{color:#777;font-size:13px}.stButton>button{border-radius:10px;font-weight:700;border:1px solid #d8d8d8;min-height:42px;color:#111}
+.stButton>button[kind="primary"]{background:#d71920;border-color:#d71920;color:white}
+[data-testid="stSidebar"]{background:white;border-right:1px solid #e8e8e8}
+div[data-testid="stForm"]{background:white;border:1px solid #e8e8e8;border-radius:16px;padding:18px}
+.stTextInput input,.stTextArea textarea,.stSelectbox div[data-baseweb="select"]{border-radius:9px}
+.auth-wrap{max-width:650px;margin:3vh auto;background:white;border:1px solid #e6e6e6;border-radius:22px;padding:32px;box-shadow:0 18px 55px #0000000c}
+.auth-mark{display:inline-block;background:#d71920;color:white;font-weight:900;font-size:13px;letter-spacing:2px;padding:8px 11px;border-radius:7px}
+.auth-title{font-family:Manrope,sans-serif;font-size:38px;font-weight:800;line-height:1.1;color:#111;margin:18px 0 8px}
+.auth-sub{color:#666;font-size:15px;margin-bottom:22px}.auth-rule{height:4px;width:56px;background:#d71920;border-radius:8px;margin:14px 0 20px}
 footer{visibility:hidden}
 </style>
 """, unsafe_allow_html=True)
 
+def make_password_hash(password):
+    salt=secrets.token_bytes(16)
+    digest=hashlib.pbkdf2_hmac("sha256",password.encode(),salt,260000)
+    return salt.hex()+":"+digest.hex()
+
+def check_password(password, stored):
+    try:
+        salt_hex,digest_hex=stored.split(":",1)
+        actual=hashlib.pbkdf2_hmac("sha256",password.encode(),bytes.fromhex(salt_hex),260000)
+        return hmac.compare_digest(actual.hex(),digest_hex)
+    except Exception:
+        return False
+
 with SessionLocal() as db:
-    students = load_students(db)
-    st.markdown('<div class="hero"><div class="eyebrow">A campus community, powered by collaboration</div><h1>SkillSwap <span style="font-size:24px">↗</span></h1><p>Trade what you know. Learn what you love. No money. Just skills.</p></div>', unsafe_allow_html=True)
+    # Add the password column to an existing local demo database if needed.
+    try:
+        from sqlalchemy import inspect, text as sql_text
+        columns=[c["name"] for c in inspect(db.get_bind()).get_columns("students")]
+        if "password_hash" not in columns:
+            db.execute(sql_text("ALTER TABLE students ADD COLUMN password_hash VARCHAR(255)"))
+            db.commit()
+    except Exception:
+        db.rollback()
 
-    # Identity is a lightweight competition demo profile selector, not production authentication.
-    with st.sidebar:
-        st.markdown("## 🔁 SkillSwap")
-        st.caption("Student skill exchange")
-        st.markdown("---")
-        st.markdown("**Your demo profile**")
-        if students:
-            labels = {f"{s.name} · {s.university or 'Student'}": s.id for s in students}
-            current_label = next((label for label, sid in labels.items() if sid == st.session_state.get("student_id")), list(labels)[0])
-            chosen = st.selectbox("Continue as", list(labels), index=list(labels).index(current_label))
-            st.session_state.student_id = labels[chosen]
-        else:
-            st.info("Create your student profile to get started.")
-        page = st.radio("NAVIGATION", ["Overview", "Discover skills", "Smart matches", "Exchange requests", "My profile"], label_visibility="visible")
-        st.markdown("---")
-        st.caption("AIRICE '26 · Vibe Coding Challenge")
+    # Google OIDC login becomes available after OAuth secrets are configured.
+    if hasattr(st,"user") and st.user.is_logged_in:
+        google_email=(st.user.get("email") or "").strip().lower()
+        if google_email:
+            person=db.query(Student).filter(Student.email==google_email).first()
+            if not person:
+                person=Student(name=st.user.get("name") or google_email.split("@")[0],email=google_email)
+                db.add(person); db.commit(); st.session_state.profile_setup=True
+            st.session_state.student_id=person.id
+            st.session_state.authenticated=True
 
-    current = db.get(Student, st.session_state.get("student_id")) if students else None
-    if page == "Overview":
-        if not current:
-            st.subheader("Welcome to your skill exchange community")
-            st.write("Create a profile to start discovering people, sharing skills and finding learning partners.")
-            with st.form("quick_profile"):
-                name = st.text_input("Full name")
-                email = st.text_input("Student email")
-                university = st.text_input("University")
-                offered = st.text_input("Skills you can teach", placeholder="Graphic design, Python, video editing")
-                wanted = st.text_input("Skills you want to learn", placeholder="UI/UX, public speaking")
-                submitted = st.form_submit_button("Create my profile", type="primary", use_container_width=True)
-                if submitted:
-                    if not name.strip() or not email.strip() or "@" not in email:
-                        st.error("Enter your name and a valid email address.")
-                    elif db.query(Student).filter(Student.email == email.strip().lower()).first():
-                        st.error("That email already has a profile. Select it from the sidebar.")
+    if not st.session_state.get("authenticated"):
+        st.markdown('<div class="auth-wrap"><span class="auth-mark">SKILLSWAP</span><div class="auth-title">Skills are better<br>when shared.</div><div class="auth-sub">A student-powered community to teach, learn and grow together. No money. Just skills.</div><div class="auth-rule"></div></div>',unsafe_allow_html=True)
+        signin,signup,google=st.tabs(["Sign in","Create account","Google"])
+        with signin:
+            st.markdown("### Welcome back")
+            with st.form("signin_form"):
+                email=st.text_input("Student email")
+                password=st.text_input("Password",type="password")
+                submit=st.form_submit_button("Sign in",type="primary",use_container_width=True)
+                if submit:
+                    person=db.query(Student).filter(Student.email==email.strip().lower()).first()
+                    if person and person.password_hash and check_password(password,person.password_hash):
+                        st.session_state.student_id=person.id; st.session_state.authenticated=True
+                        st.session_state.profile_setup=False; st.rerun()
+                    else: st.error("Email or password is incorrect.")
+        with signup:
+            st.markdown("### Join SkillSwap")
+            with st.form("signup_form"):
+                name=st.text_input("Full name")
+                email=st.text_input("Student email")
+                password=st.text_input("Create password",type="password")
+                confirm=st.text_input("Confirm password",type="password")
+                submit=st.form_submit_button("Create account",type="primary",use_container_width=True)
+                if submit:
+                    normalized=email.strip().lower()
+                    if not name.strip() or "@" not in normalized: st.error("Enter your name and a valid email.")
+                    elif len(password)<8: st.error("Use a password with at least 8 characters.")
+                    elif password!=confirm: st.error("The passwords do not match.")
+                    elif db.query(Student).filter(Student.email==normalized).first(): st.error("An account with this email already exists. Sign in instead.")
                     else:
-                        person = Student(name=name.strip(), email=email.strip().lower(), university=university.strip())
-                        person.skills = [Skill(name=x, kind="offer") for x in split_skills(offered)] + [Skill(name=x, kind="want") for x in split_skills(wanted)]
-                        db.add(person); db.commit(); st.session_state.student_id = person.id
-                        st.success("Profile created!"); st.rerun()
-        else:
+                        person=Student(name=name.strip(),email=normalized,password_hash=make_password_hash(password))
+                        db.add(person); db.commit()
+                        st.session_state.student_id=person.id; st.session_state.authenticated=True
+                        st.session_state.profile_setup=True; st.rerun()
+        with google:
+            st.markdown("### Continue with Google")
+            st.write("Use your Google account to sign in securely.")
+            if st.button("Continue with Google",type="primary",use_container_width=True):
+                try: st.login("google")
+                except Exception: st.warning("Google sign-in will activate after the OAuth settings are added to Streamlit Secrets.")
+        st.stop()
+
+    current=db.get(Student,st.session_state.get("student_id"))
+    if not current:
+        st.session_state.authenticated=False; st.rerun()
+
+    if st.session_state.get("profile_setup"):
+        st.markdown('<div class="hero"><div class="eyebrow">YOUR PROFILE · GET STARTED</div><h1>Build your student profile</h1><p>Tell the community what you can teach and what you want to learn.</p></div>',unsafe_allow_html=True)
+        with st.form("first_profile_setup"):
+            university=st.text_input("University / institution")
+            bio=st.text_area("A little about you",placeholder="Your interests, experience and what you enjoy sharing…")
+            offered=st.text_input("Skills you can teach",placeholder="Python, graphic design, video editing")
+            wanted=st.text_input("Skills you want to learn",placeholder="UI/UX, public speaking, robotics")
+            save=st.form_submit_button("Save profile and enter SkillSwap",type="primary",use_container_width=True)
+            if save:
+                if not split_skills(offered) or not split_skills(wanted):
+                    st.error("Add at least one skill you can teach and one skill you want to learn.")
+                else:
+                    current.university=university.strip(); current.bio=bio.strip()
+                    current.skills.clear()
+                    current.skills.extend([Skill(name=x,kind="offer") for x in split_skills(offered)])
+                    current.skills.extend([Skill(name=x,kind="want") for x in split_skills(wanted)])
+                    db.commit(); st.session_state.profile_setup=False; st.rerun()
+        st.stop()
+
+    st.markdown('<div class="hero"><div class="eyebrow">A CAMPUS COMMUNITY, POWERED BY COLLABORATION</div><h1>SkillSwap</h1><p>Trade what you know. Learn what you love. No money. Just skills.</p></div>',unsafe_allow_html=True)
+    with st.sidebar:
+        st.markdown("## SKILLSWAP")
+        st.caption(f"Signed in as {current.name}")
+        page=st.radio("NAVIGATION",["Overview","Discover skills","Smart matches","Exchange requests","My profile"],label_visibility="visible")
+        st.markdown("---")
+        if st.button("Sign out",use_container_width=True):
+            st.session_state.authenticated=False; st.session_state.student_id=None
+            if hasattr(st,"user") and st.user.is_logged_in: st.logout()
+            st.rerun()
+        st.caption("AIRICE '26 · Vibe Coding Challenge")
+    students=load_students(db)
+    if page == "Overview":
+        if True:
             all_exchanges = db.query(Exchange).filter((Exchange.sender_id == current.id) | (Exchange.receiver_id == current.id)).all()
             pending = sum(x.status == "Pending" and x.receiver_id == current.id for x in all_exchanges)
             accepted = sum(x.status == "Accepted" for x in all_exchanges)
