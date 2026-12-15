@@ -142,15 +142,21 @@ with SessionLocal() as db:
     except Exception:
         db.rollback()
 
-    # Safely inspect Google login state only after Streamlit auth is configured.
+    # Do not access st.user until an [auth] configuration exists.
     google_logged_in=False
     google_user=None
+    auth_configured=False
     try:
-        google_user=st.user
-        google_logged_in=bool(google_user.is_logged_in)
-    except (KeyError, AttributeError, RuntimeError):
-        google_logged_in=False
-    if google_logged_in:
+        auth_configured=("auth" in st.secrets)
+    except Exception:
+        auth_configured=False
+    if auth_configured:
+        try:
+            google_user=st.user
+            google_logged_in=bool(google_user.is_logged_in)
+        except Exception:
+            google_logged_in=False
+    if google_logged_in and google_user is not None:
         google_email=(google_user.get("email") or "").strip().lower()
         if google_email:
             person=db.query(Student).filter(Student.email==google_email).first()
