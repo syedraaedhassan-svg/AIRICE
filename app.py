@@ -775,22 +775,37 @@ with SessionLocal() as db:
                 "business":[("What is a target audience?",["The intended customer group","A tax document","A product colour"],0),("What is a value proposition?",["Why a customer should choose an offer","A bank password","A hiring contract"],0),("What is market research?",["Collecting information about a market","Designing a logo only","Writing source code"],0)],
                 "communication":[("What is active listening?",["Listening to understand and respond","Interrupting quickly","Only taking notes"],0),("What helps make a presentation clear?",["A logical structure","More animations always","Smaller text"],0),("What is constructive feedback?",["Specific feedback that helps improvement","A personal attack","A vague compliment"],0)]
             }
+            skill=st.selectbox("Skill to validate",skill_options,key="validation_skill")
+            skill_key=norm(skill)
+            if any(k in skill_key for k in ["python","programming","coding"]): quiz_key="python"
+            elif any(k in skill_key for k in ["web","html","css","javascript","react"]): quiz_key="web"
+            elif any(k in skill_key for k in ["design","figma","ui","ux"]): quiz_key="design"
+            elif any(k in skill_key for k in ["robot","arduino","electronics"]): quiz_key="robotics"
+            elif any(k in skill_key for k in ["ai","machine learning","data"]): quiz_key="ai"
+            elif any(k in skill_key for k in ["business","marketing","finance","startup"]): quiz_key="business"
+            elif any(k in skill_key for k in ["communication","writing","speaking","language"]): quiz_key="communication"
+            else: quiz_key="communication"
+            quiz_bank={
+                "python":[("What does a Python dictionary store?",["Key-value pairs","Only numbers","HTML elements"],0),("Which keyword defines a function?",["class","def","return"],1),("What does a list index start at?",["0","1","-1 only"],0)],
+                "web":[("What does CSS control?",["Page styling","Database storage","Server hardware"],0),("What does HTML define?",["Page structure","Network routing","Image compression"],0),("Which protocol secures web traffic?",["FTP","HTTPS","SMTP"],1)],
+                "design":[("What is a wireframe mainly used for?",["Plan layout","Compress images","Write SQL"],0),("What does contrast help with?",["Visual hierarchy","File encryption","Audio quality"],0),("What is a user persona?",["A research-based user profile","A logo file","A colour palette"],0)],
+                "robotics":[("What does a sensor do?",["Measures or detects conditions","Only stores code","Supplies internet"],0),("What is a microcontroller?",["A small programmable controller","A type of battery","A mechanical gear"],0),("What does PWM commonly control?",["Average power output","Wi-Fi password","Screen resolution"],0)],
+                "ai":[("What is a training dataset?",["Examples used to fit a model","A CSS theme","A login token"],0),("What is overfitting?",["Learning training data too specifically","Using too little RAM","Encrypting a model"],0),("What is a classification model used for?",["Assigning categories","Rendering 3D scenes","Scheduling meetings"],0)],
+                "business":[("What is a target audience?",["The intended customer group","A tax document","A product colour"],0),("What is a value proposition?",["Why a customer should choose an offer","A bank password","A hiring contract"],0),("What is market research?",["Collecting information about a market","Designing a logo only","Writing source code"],0)],
+                "communication":[("What is active listening?",["Listening to understand and respond","Interrupting quickly","Only taking notes"],0),("What helps make a presentation clear?",["A logical structure","More animations always","Smaller text"],0),("What is constructive feedback?",["Specific feedback that helps improvement","A personal attack","A vague compliment"],0)]
+            }
             with st.form("skill_validation_form"):
-                skill=st.selectbox("Skill to validate",skill_options)
                 evidence_url=st.text_input("Portfolio / project link (optional)",placeholder="https://…")
-                evidence_note=st.text_area("Describe your experience or attachable proof",placeholder="Briefly describe a project, coursework, or experience that demonstrates this skill.")
+                evidence_note=st.text_area("Describe your experience or evidence",placeholder="Describe a project, coursework, or experience that demonstrates this skill.")
                 st.markdown("### KNOWLEDGE CHECK")
-                st.caption("Three quick questions. Select the best answer for each.")
+                st.caption(f"Three short {skill} questions. A pass means you passed this quiz, not that you hold a formal certification.")
                 answers=[]
-                for i,(question,choices,correct) in enumerate([
-                    ("How do you normally approach a new problem?",["Break it into smaller steps","Guess without checking","Skip testing"],0),
-                    ("What is the best way to demonstrate a practical skill?",["Show a real example or project","Only claim expertise","Avoid feedback"],0),
-                    ("What should you do after receiving feedback?",["Review it and improve","Ignore all feedback","Delete the project"],0)
-                ]):
-                    answers.append(st.radio(question,choices,key=f"skillcheck_{i}"))
+                questions=quiz_bank[quiz_key]
+                for i,(question,choices,correct) in enumerate(questions):
+                    answers.append(st.radio(question,choices,key=f"skillcheck_{quiz_key}_{i}"))
                 submitted=st.form_submit_button("Submit skill check",type="primary",use_container_width=True)
                 if submitted:
-                    score=sum(1 for i,a in enumerate(answers) if a==["Break it into smaller steps","Show a real example or project","Review it and improve"][i])
+                    score=sum(1 for i,answer in enumerate(answers) if answer==questions[i][1][questions[i][2]])
                     existing=db.query(SkillVerification).filter(SkillVerification.student_id==current.id,SkillVerification.skill_name==skill).first()
                     status="Assessment passed" if score>=2 else "Evidence submitted"
                     if existing:
