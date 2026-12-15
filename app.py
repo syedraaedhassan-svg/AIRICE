@@ -215,10 +215,9 @@ with SessionLocal() as db:
                         if current and st.button("Request exchange",key=f"req_{person.id}_{skill}",type="primary",use_container_width=True):
                             my_wants={norm(x):x for x in skills_for(current,"want")}
                             their_wants={norm(x):x for x in skills_for(person,"want")}
-                            common_want=next((their_wants[k] for k in my_wants if k in their_wants),None)
                             my_offer=next((x for x in skills_for(current,"offer") if norm(x) in their_wants),None)
-                            if not common_want or not my_offer:
-                                st.warning("To request a fair swap, add a skill you can teach that this student wants, and a skill they offer that you want.")
+                            if norm(skill) not in my_wants or not my_offer:
+                                st.warning("To request a fair swap, add this skill to your learning goals and offer a skill this student wants.")
                             elif db.query(Exchange).filter(Exchange.sender_id==current.id,Exchange.receiver_id==person.id,Exchange.status.in_(["Pending","Accepted"])).first():
                                 st.info("You already have an active request with this student.")
                             else:
