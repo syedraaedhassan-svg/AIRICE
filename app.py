@@ -102,30 +102,90 @@ def get_database():
     return create_engine("sqlite:///skillswap.db", connect_args={"check_same_thread": False})
 
 @st.cache_resource
-def setup_database():
+def setup_database_v2():
     engine = get_database()
+
+    # Create every table registered in this version of the application.
     Base.metadata.create_all(engine)
 
-    # Safe, additive migration for databases created by earlier SkillSwap builds.
-    # SQLAlchemy create_all() creates new tables but does not add columns to existing tables.
-    required_student_columns = {
-        "university": "VARCHAR(180) NOT NULL DEFAULT ''",
-        "bio": "TEXT NOT NULL DEFAULT ''",
-        "avatar_data": "TEXT",
-        "password_hash": "VARCHAR(255)",
-        "created_at": "TIMESTAMP",
-    }
-    existing_columns = {column["name"] for column in inspect(engine).get_columns("students")}
+    # Explicit PostgreSQL-safe, additive table bootstrap. This also repairs databases
+    # where an earlier deployment created the original tables but skipped newer ones.
     with engine.begin() as connection:
+        connection.execute(text("""
+            CREATE TABLE IF NOT EXISTS notifications (
+                id SERIAL PRIMARY KEY,
+                recipient_id INTEGER NOT NULL REFERENCES students(id),
+                title VARCHAR(140) NOT NULL,
+                body TEXT NOT NULL DEFAULT '',
+                is_read BOOLEAN NOT NULL DEFAULT FALSE,
+                created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            )
+        """))
+        connection.execute(text("""
+            CREATE TABLE IF NOT EXISTS saved_students (
+                id SERIAL PRIMARY KEY,
+                student_id INTEGER NOT NULL REFERENCES students(id),
+                saved_student_id INTEGER NOT NULL REFERENCES students(id),
+                created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                CONSTRAINT uq_saved_student_pair UNIQUE (student_id, saved_student_id)
+            )
+        """))
+        connection.execute(text("""
+            CREATE TABLE IF NOT EXISTS messages (
+                id SERIAL PRIMARY KEY,
+                exchange_id INTEGER NOT NULL REFERENCES exchanges(id),
+                sender_id INTEGER NOT NULL REFERENCES students(id),
+                receiver_id INTEGER NOT NULL REFERENCES students(id),
+                body TEXT NOT NULL,
+                created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            )
+        """))
+        connection.execute(text("""
+            CREATE TABLE IF NOT EXISTS session_plans (
+                id SERIAL PRIMARY KEY,
+                exchange_id INTEGER NOT NULL REFERENCES exchanges(id),
+                proposer_id INTEGER NOT NULL REFERENCES students(id),
+                scheduled_for TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+                mode VARCHAR(30) NOT NULL DEFAULT 'Online',
+                location VARCHAR(220) NOT NULL DEFAULT '',
+                notes TEXT NOT NULL DEFAULT '',
+                status VARCHAR(20) NOT NULL DEFAULT 'Proposed'
+            )
+        """))
+        connection.execute(text("""
+            CREATE TABLE IF NOT EXISTS reviews (
+                id SERIAL PRIMARY KEY,
+                exchange_id INTEGER NOT NULL REFERENCES exchanges(id),
+                reviewer_id INTEGER NOT NULL REFERENCES students(id),
+                reviewee_id INTEGER NOT NULL REFERENCES students(id),
+                rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+                comment TEXT NOT NULL DEFAULT '',
+                created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                CONSTRAINT uq_review_per_exchange UNIQUE (exchange_id, reviewer_id)
+            )
+        """))
+        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_notifications_recipient_id ON notifications (recipient_id)"))
+        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_saved_students_student_id ON saved_students (student_id)"))
+        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_messages_exchange_id ON messages (exchange_id)"))
+        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_session_plans_exchange_id ON session_plans (exchange_id)"))
+        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_reviews_reviewee_id ON reviews (reviewee_id)"))
+
+        # Additive migration for older student tables.
+        existing_columns = {column["name"] for column in inspect(engine).get_columns("students")}
+        required_student_columns = {
+            "university": "VARCHAR(180) NOT NULL DEFAULT ''",
+            "bio": "TEXT NOT NULL DEFAULT ''",
+            "avatar_data": "TEXT",
+            "password_hash": "VARCHAR(255)",
+            "created_at": "TIMESTAMP",
+        }
         for column_name, sql_type in required_student_columns.items():
             if column_name not in existing_columns:
-                connection.execute(
-                    text(f'ALTER TABLE students ADD COLUMN "{column_name}" {sql_type}')
-                )
+                connection.execute(text(f'ALTER TABLE students ADD COLUMN "{column_name}" {sql_type}'))
 
     return sessionmaker(bind=engine, expire_on_commit=False)
 
-SessionLocal = setup_database()
+SessionLocal = setup_database_v2()
 
 def notify(db, recipient_id, title, body=''):
     db.add(Notification(recipient_id=recipient_id, title=title, body=body))
