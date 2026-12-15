@@ -610,7 +610,7 @@ with SessionLocal() as db:
               <path d="M39 49c10-11 22-14 35-9" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="m67 31 10 9-12 5" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
               <path d="M81 62c-10 11-22 14-35 9" fill="none" stroke="#e31825" stroke-width="6" stroke-linecap="round"/><path d="m53 80-10-9 12-5" fill="none" stroke="#e31825" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            <div class="brand-word">Skill<span>Swap</span></div>
+            <div class="brand-word">Peer<span>Relay</span></div>
           </div>
           <div class="brand-tagline">TEACH. LEARN. EXCHANGE.</div>
           <div class="auth-title">Skills are better<br>when shared.</div>
