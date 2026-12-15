@@ -219,6 +219,57 @@ def compatible_pairs(students, current_id=None):
                 pairs.append((person, offered, wanted))
     return pairs
 
+def assistant_recommendations(db, current, students, query):
+    """Explainable, local matching: no external API or paid model required."""
+    synonym_groups = [
+        {"python","programming","coding","software","developer"},
+        {"robotics","robot","arduino","electronics","automation"},
+        {"design","graphic","ui","ux","figma","visual"},
+        {"video","editing","filmmaking","film","content","media"},
+        {"writing","copywriting","blogging","communication"},
+        {"math","mathematics","algebra","statistics","calculus"},
+        {"business","entrepreneurship","startup","marketing","finance"},
+        {"photography","camera","photo"},
+        {"ai","artificial","intelligence","machine","learning","ml","data"},
+        {"public","speaking","presentation","debate"},
+        {"music","guitar","piano","singing","production"},
+        {"language","english","urdu","arabic","translation"}
+    ]
+    expanded = set(norm(query).split())
+    for group in synonym_groups:
+        if expanded & group:
+            expanded |= group
+    results = []
+    mine_offers = {norm(x) for x in skills_for(current, "offer")}
+    mine_wants = {norm(x) for x in skills_for(current, "want")}
+    for person in students:
+        if person.id == current.id:
+            continue
+        offered = skills_for(person, "offer")
+        wanted = skills_for(person, "want")
+        offer_text = " ".join(offered).lower()
+        profile_text = " ".join([person.bio or "", person.university or ""]).lower()
+        want_text = " ".join(wanted).lower()
+        offer_tokens = set(norm(offer_text).split())
+        profile_tokens = set(norm(profile_text).split())
+        direct = [skill for skill in offered if norm(skill) in norm(query) or any(t in expanded for t in norm(skill).split())]
+        overlap = len(expanded & offer_tokens)
+        context_overlap = len(expanded & profile_tokens)
+        mutual = [skill for skill in wanted if norm(skill) in mine_offers]
+        learns = [skill for skill in offered if norm(skill) in mine_wants]
+        score = len(direct)*5 + overlap*2 + context_overlap + len(mutual)*3 + len(learns)*2
+        if not query.strip():
+            score = len(learns)*4 + len(mutual)*3
+        if score > 0:
+            reasons = []
+            if direct: reasons.append("offers " + ", ".join(direct[:3]))
+            if learns: reasons.append("matches what you want to learn")
+            if mutual: reasons.append("you can teach " + ", ".join(mutual[:2]))
+            if not reasons and context_overlap: reasons.append("shares related interests in their profile")
+            results.append((score, person, learns, mutual, reasons))
+    results.sort(key=lambda x: x[0], reverse=True)
+    return results[:8]
+
 # Visual system — polished black / white / red SkillSwap identity
 st.markdown("""
 <style>
@@ -237,6 +288,20 @@ h1,h2,h3{font-family:'Manrope',sans-serif;letter-spacing:-.035em}
 .metric .num{font-size:30px;font-weight:800;color:#ff414b;font-family:Manrope}.metric .lbl{font-size:11px;color:#aaa;font-weight:700;text-transform:uppercase;letter-spacing:1.2px}
 .pill{display:inline-block;background:#351114;color:#fff;border:1px solid #76252a;border-radius:99px;padding:6px 11px;font-size:12px;font-weight:700;margin:3px 4px 3px 0}
 .small-muted{color:#aaa;font-size:13px}
+/* Final visual cleanup: remove stray hero artwork and excess top gutter */
+[data-testid="stSidebar"]>div:first-child{padding-top:0!important}
+[data-testid="stSidebarHeader"]{height:0!important;min-height:0!important;padding:0!important;display:none!important}
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"]{gap:.55rem}
+.hero{border:0!important;border-left:4px solid #e31825!important;border-radius:18px!important;box-shadow:0 18px 50px #0007!important;background:linear-gradient(112deg,#1b1011 0%,#111 55%,#0b0b0b 100%)!important}
+.hero:after{display:none!important;content:none!important}
+.hero h1{max-width:100%!important}
+.ai-hero{padding:28px 30px;border:1px solid #3a2426;border-left:4px solid #e31825;border-radius:18px;background:radial-gradient(ellipse at 100% 0%,#3b1118 0%,transparent 42%),linear-gradient(120deg,#191919,#0d0d0d);margin:10px 0 22px}
+.ai-kicker{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:#ff6971;font-weight:800}
+.ai-hero h2{font-size:clamp(28px,4vw,42px);margin:8px 0 5px;color:#fff}
+.ai-hero p{color:#bbb;margin:0}
+.ai-result{padding:18px 20px;border:1px solid #343434;border-radius:15px;background:linear-gradient(145deg,#191919,#101010);margin:10px 0}
+.ai-score{display:inline-block;border:1px solid #79232c;background:#351116;color:#ff8b91;padding:5px 10px;border-radius:99px;font-size:11px;font-weight:800}
+
 /* SkillSwap dashboard refinement */
 [data-testid="stSidebar"]>div:first-child{padding-top:1.35rem}
 .sidebar-brand{display:flex;align-items:center;gap:12px;padding:10px 4px 24px;margin-bottom:20px;border-bottom:1px solid #303030}
@@ -470,7 +535,7 @@ with SessionLocal() as db:
         unread_count=db.query(Notification).filter(Notification.recipient_id==current.id,Notification.is_read==False).count()
         st.caption(f"🔔 {unread_count} unread notification(s)")
         st.caption(f"Signed in as {current.name}")
-        page=st.radio("NAVIGATION",["Overview","Discover skills","Smart matches","Exchange requests","Messages","Schedule sessions","Saved students","Reviews","Notifications","My profile"],label_visibility="visible")
+        page=st.radio("NAVIGATION",["Overview","Discover skills","Smart matches","AI Match Assistant","Exchange requests","Messages","Schedule sessions","Saved students","Reviews","Notifications","My profile"],label_visibility="visible")
         st.markdown("---")
         if st.button("Sign out",use_container_width=True):
             st.session_state.authenticated=False; st.session_state.student_id=None
@@ -594,6 +659,70 @@ with SessionLocal() as db:
                             db.add(Exchange(sender_id=current.id,receiver_id=person.id,skill_from_receiver=learn[0][0],skill_from_sender=teach[0][0],message=f"Let's exchange {learn[0][0]} for {teach[0][0]}."))
                             notify(db,person.id,"New skill exchange request",f"{current.name} proposed a two-way exchange.")
                             db.commit(); st.success("Request sent!"); st.rerun()
+
+    elif page == "AI Match Assistant":
+        st.markdown("""
+        <div class="ai-hero">
+          <div class="ai-kicker">SKILLSWAP INTELLIGENCE · PERSONAL MATCHMAKER</div>
+          <h2>Find your people.</h2>
+          <p>Tell the assistant what excites you, what you want to build, or what you want to learn. It ranks students with related skills and interests.</p>
+        </div>
+        """,unsafe_allow_html=True)
+        st.markdown("### What are you interested in?")
+        st.caption("Try describing a project, a subject, a hobby, or a skill you want to pick up.")
+        with st.form("ai_match_assistant_form"):
+            interest_query=st.text_area("Describe your interests",placeholder="Example: I love robotics, Arduino and building practical projects. I'd also like to learn graphic design.",height=110)
+            submitted=st.form_submit_button("✦ Find my people",type="primary",use_container_width=True)
+        if submitted:
+            st.session_state.ai_match_query=interest_query.strip()
+        query=st.session_state.get("ai_match_query","")
+        if query:
+            st.markdown("### Your recommended connections")
+            recommendations=assistant_recommendations(db,current,students,query)
+            if not recommendations:
+                st.info("I couldn't find a close match yet. Try broader interests, or add more skills and a short bio to your profile.")
+            else:
+                st.caption(f"Found {len(recommendations)} students with related skills or interests. Matches are ranked using profile skills, interests and possible two-way swaps.")
+                for score,person,learns,teaches,reasons in recommendations:
+                    with st.container(border=True):
+                        top_left,top_right=st.columns([4,1])
+                        with top_left:
+                            st.markdown(f"### {person.name}")
+                            st.caption(person.university or "Student community member")
+                        with top_right:
+                            st.markdown(f'<span class="ai-score">RELEVANCE {min(98,55+score*5)}%</span>',unsafe_allow_html=True)
+                        if person.bio:
+                            st.write(person.bio[:260])
+                        if skills_for(person,"offer"):
+                            st.markdown("**Can teach:** " + " · ".join(skills_for(person,"offer")[:6]))
+                        if skills_for(person,"want"):
+                            st.markdown("**Wants to learn:** " + " · ".join(skills_for(person,"want")[:6]))
+                        if reasons:
+                            st.caption("Why this match: " + "; ".join(reasons))
+                        actions=st.columns(2)
+                        with actions[0]:
+                            if db.query(SavedStudent).filter(SavedStudent.student_id==current.id,SavedStudent.saved_student_id==person.id).first():
+                                st.button("✓ Saved",key=f"ai_saved_{person.id}",disabled=True,use_container_width=True)
+                            elif st.button("＋ Save connection",key=f"ai_save_{person.id}",use_container_width=True):
+                                db.add(SavedStudent(student_id=current.id,saved_student_id=person.id)); db.commit(); st.rerun()
+                        with actions[1]:
+                            active_request=db.query(Exchange).filter(Exchange.sender_id==current.id,Exchange.receiver_id==person.id,Exchange.status.in_(["Pending","Accepted"])).first()
+                            if learns and teaches and not active_request:
+                                if st.button("Request skill swap",key=f"ai_request_{person.id}",type="primary",use_container_width=True):
+                                    db.add(Exchange(sender_id=current.id,receiver_id=person.id,skill_from_receiver=learns[0],skill_from_sender=teaches[0],message=f"I found you through SkillSwap's Match Assistant. I'd love to exchange {learns[0]} for {teaches[0]}."))
+                                    notify(db,person.id,"New AI-assisted skill match",f"{current.name} found a possible skill exchange with you.")
+                                    db.commit(); st.success("Request sent!"); st.rerun()
+                            elif active_request:
+                                st.button("Request already active",key=f"ai_active_{person.id}",disabled=True,use_container_width=True)
+                            else:
+                                st.button("Add a matching skill to swap",key=f"ai_no_swap_{person.id}",disabled=True,use_container_width=True)
+        else:
+            st.info("Your assistant is ready. Describe your interests above to get personalised student recommendations.")
+            st.markdown("**Ideas to try**")
+            st.write("• Robotics, electronics and building things")
+            st.write("• UI/UX design, illustration and creative tools")
+            st.write("• Entrepreneurship, marketing and startups")
+            st.write("• Coding, AI and data science")
 
     elif page == "Exchange requests":
         st.subheader("📨 Exchange dashboard")
