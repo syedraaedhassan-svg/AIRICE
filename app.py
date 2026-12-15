@@ -147,6 +147,8 @@ def setup_database_v2():
 
     # Create every table registered in this version of the application.
     Base.metadata.create_all(engine)
+    # Ensure this table exists even on databases created by an older deployment.
+    SkillVerification.__table__.create(bind=engine, checkfirst=True)
 
     # Explicit PostgreSQL-safe, additive table bootstrap. This also repairs databases
     # where an earlier deployment created the original tables but skipped newer ones.
@@ -499,6 +501,16 @@ footer{visibility:hidden}
 .sidebar-word span{color:#ed2632!important}
 h1,h2,h3,[data-testid="stMetricValue"]{font-family:'Fredoka','Nunito Sans',sans-serif!important;letter-spacing:-.035em}
 
+
+/* Compact sidebar + primary horizontal navigation */
+.top-navigation-label{font-size:10px;font-weight:900;letter-spacing:2.5px;color:#ff626b;margin:2px 0 8px}
+[data-testid="stHorizontalBlock"] [data-testid="stRadio"] [role="radiogroup"]{display:flex;flex-wrap:wrap;gap:8px}
+[data-testid="stRadio"] [role="radiogroup"] label{border:1px solid #303030;border-radius:999px;padding:8px 15px;background:#141414;transition:all .18s ease}
+[data-testid="stRadio"] [role="radiogroup"] label:hover{border-color:#e31825;background:#211012}
+[data-testid="stRadio"] [role="radiogroup"] label[data-checked="true"]{background:linear-gradient(110deg,#b90f1a,#e31825);border-color:#e31825}
+[data-testid="stRadio"] [role="radiogroup"] label[data-checked="true"] p{color:#fff!important;font-weight:800}
+.sidebar-section-label{font-size:10px;font-weight:900;letter-spacing:2px;color:#ff626b;margin:12px 0 6px}
+
 </style>
 """,unsafe_allow_html=True)
 
@@ -638,23 +650,7 @@ with SessionLocal() as db:
                     db.commit(); st.session_state.profile_setup=False; st.rerun()
         st.stop()
 
-    st.markdown("""
-    <section class="hero hero-grid">
-      <div class="hero-copy">
-        <div class="eyebrow">A CAMPUS COMMUNITY · BUILT TO CONNECT</div>
-        <h1>PEER<span>RELAY</span></h1>
-        <p>Pass knowledge forward. Find your people. Build something together.</p>
-        <div class="hero-tags"><span>01 / TEACH</span><span>02 / CONNECT</span><span>03 / GROW</span></div>
-      </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-        <div class="person person-a"><b></b><i></i><small>SHARE</small></div>
-        <div class="person person-b"><b></b><i></i><small>LEARN</small></div>
-        <div class="relay-line"><span>↗</span><span>↙</span></div>
-        <div class="relay-core">PR</div>
-      </div>
-    </section>
-    """,unsafe_allow_html=True)
+
     with st.sidebar:
         st.markdown("""
         <div class="sidebar-brand">
@@ -674,7 +670,25 @@ with SessionLocal() as db:
         unread_count=db.query(Notification).filter(Notification.recipient_id==current.id,Notification.is_read==False).count()
         st.caption(f"🔔 {unread_count} unread notification(s)")
         st.caption(f"Signed in as {current.name}")
-        page=st.radio("NAVIGATION",["Overview","Discover skills","Skill validation","Smart matches","AI Match Assistant","Learning circles","Project showcase","Exchange requests","Messages","Schedule sessions","Saved students","Reviews","Notifications","My profile"],label_visibility="visible")
+        secondary_pages=["Skill validation","Learning circles","Project showcase","Exchange requests","Messages","Schedule sessions","Saved students","Reviews","Notifications","My profile"]
+        st.markdown('<div class="sidebar-section-label">YOUR WORKSPACE</div>',unsafe_allow_html=True)
+        page_side=st.radio("MORE",secondary_pages,index=secondary_pages.index(st.session_state.get("active_page")) if st.session_state.get("active_page") in secondary_pages else 0,label_visibility="collapsed",key="side_nav",on_change=lambda: st.session_state.update(active_page=st.session_state.side_nav))
+        st.markdown("---")
+        if st.button("Sign out",use_container_width=True):
+            st.session_state.authenticated=False; st.session_state.student_id=None
+            try:
+                if st.user.is_logged_in: st.logout()
+            except (KeyError, AttributeError, RuntimeError):
+                pass
+            st.rerun()
+        st.caption("AIRICE '26 · Vibe Coding Challenge")
+    top_pages=["Overview","Discover skills","Smart matches","AI Match Assistant"]
+    st.markdown('<div class="top-navigation-label">PEERRELAY / CAMPUS NETWORK</div>',unsafe_allow_html=True)
+    page_top=st.radio("MAIN NAVIGATION",top_pages,index=top_pages.index(st.session_state.get("active_page")) if st.session_state.get("active_page") in top_pages else 0,horizontal=True,label_visibility="collapsed",key="top_nav",on_change=lambda: st.session_state.update(active_page=st.session_state.top_nav))
+    page=st.session_state.get("active_page",page_top)
+    if page not in top_pages and page not in secondary_pages:
+        page="Overview"
+        st.session_state.active_page=page
         st.markdown("---")
         if st.button("Sign out",use_container_width=True):
             st.session_state.authenticated=False; st.session_state.student_id=None
@@ -686,6 +700,23 @@ with SessionLocal() as db:
             st.rerun()
         st.caption("AIRICE '26 · Vibe Coding Challenge")
     students=load_students(db)
+    st.markdown("""
+    <section class="hero hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow">A CAMPUS COMMUNITY · BUILT TO CONNECT</div>
+        <h1>PEER<span>RELAY</span></h1>
+        <p>Pass knowledge forward. Find your people. Build something together.</p>
+        <div class="hero-tags"><span>01 / TEACH</span><span>02 / CONNECT</span><span>03 / GROW</span></div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="person person-a"><b></b><i></i><small>SHARE</small></div>
+        <div class="person person-b"><b></b><i></i><small>LEARN</small></div>
+        <div class="relay-line"><span>↗</span><span>↙</span></div>
+        <div class="relay-core">PR</div>
+      </div>
+    </section>
+    """,unsafe_allow_html=True)
     if page == "Overview":
         if True:
             all_exchanges = db.query(Exchange).filter((Exchange.sender_id == current.id) | (Exchange.receiver_id == current.id)).all()
@@ -706,11 +737,11 @@ with SessionLocal() as db:
             st.markdown("### Quick actions")
             q1,q2,q3=st.columns(3)
             with q1:
-                if st.button("🔎 Explore marketplace",use_container_width=True): st.session_state.nav_target="Discover skills"; st.rerun()
+                if st.button("🔎 Explore marketplace",use_container_width=True): st.session_state.active_page="Discover skills"; st.rerun()
             with q2:
-                if st.button("✨ Find my matches",use_container_width=True): st.session_state.nav_target="Smart matches"; st.rerun()
+                if st.button("✨ Find my matches",use_container_width=True): st.session_state.active_page="Smart matches"; st.rerun()
             with q3:
-                if st.button("📨 View requests",use_container_width=True): st.session_state.nav_target="Exchange requests"; st.rerun()
+                if st.button("📨 View requests",use_container_width=True): st.session_state.active_page="Exchange requests"; st.rerun()
 
     elif page == "Discover skills":
         st.markdown("""
@@ -798,7 +829,7 @@ with SessionLocal() as db:
             assistant_query=st.text_area("Ask the matchmaker",placeholder="I want to learn Python and find people interested in robotics…",height=145,label_visibility="collapsed",key="discover_ai_query")
             if st.button("✦ Find matches",type="primary",use_container_width=True,key="discover_ai_go"):
                 st.session_state.ai_match_query=assistant_query.strip()
-                st.session_state.nav_target="AI Match Assistant"; st.rerun()
+                st.session_state.active_page="AI Match Assistant"; st.rerun()
             st.markdown('<div class="match-tip"><b>TRY ASKING</b><br>“Who can help me learn UI design?”<br><br>“Find robotics enthusiasts.”<br><br>“I can teach Python and want to learn AI.”</div>',unsafe_allow_html=True)
 
     elif page == "Skill validation":
