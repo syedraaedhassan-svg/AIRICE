@@ -733,8 +733,11 @@ with SessionLocal() as db:
         page_side=st.radio("MORE",secondary_pages,index=secondary_pages.index(st.session_state.get("active_page")) if st.session_state.get("active_page") in secondary_pages else None,label_visibility="collapsed",key="side_nav",on_change=_sync_side_nav)
         st.markdown("---")
         if st.button("Sign out",use_container_width=True):
-            st.session_state.authenticated=False; st.session_state.student_id=None
-            st.session_state.active_page="Overview"; st.session_state.top_nav="Overview"; st.session_state.side_nav=None
+            # Do not mutate navigation widget keys after their widgets have been
+            # instantiated in this run. The login flow resets them before
+            # navigation widgets are created on the next authenticated session.
+            st.session_state.authenticated=False
+            st.session_state.student_id=None
             try:
                 if st.user.is_logged_in: st.logout()
             except (KeyError, AttributeError, RuntimeError):
