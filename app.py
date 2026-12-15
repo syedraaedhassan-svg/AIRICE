@@ -198,7 +198,7 @@ with SessionLocal() as db:
             st.markdown("### Continue with Google")
             st.write("Use your Google account to sign in securely.")
             if st.button("Continue with Google",type="primary",use_container_width=True):
-                try: st.login("google")
+                try: st.login()
                 except Exception: st.warning("Google sign-in will activate after the OAuth settings are added to Streamlit Secrets.")
         st.stop()
 
