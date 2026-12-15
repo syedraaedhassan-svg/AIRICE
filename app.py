@@ -177,6 +177,15 @@ h1,h2,h3{font-family:'Manrope',sans-serif;letter-spacing:-.035em}
 .metric .num{font-size:30px;font-weight:800;color:#ff414b;font-family:Manrope}.metric .lbl{font-size:11px;color:#aaa;font-weight:700;text-transform:uppercase;letter-spacing:1.2px}
 .pill{display:inline-block;background:#351114;color:#fff;border:1px solid #76252a;border-radius:99px;padding:6px 11px;font-size:12px;font-weight:700;margin:3px 4px 3px 0}
 .small-muted{color:#aaa;font-size:13px}
+/* Cinematic editorial direction: bold type, dramatic lighting, strong graphic motif */
+.hero{position:relative;overflow:hidden;padding:42px 42px!important;background:linear-gradient(110deg,#1b1011 0%,#121212 48%,#080808 100%)!important}
+.hero:after{content:"⇄";position:absolute;right:5%;top:50%;transform:translateY(-55%);font-size:clamp(100px,15vw,205px);font-weight:800;color:#e3182520;line-height:1;pointer-events:none}
+.hero h1{font-size:clamp(38px,5vw,64px)!important;letter-spacing:-.065em!important;text-transform:uppercase}
+.hero .eyebrow{font-size:11px;letter-spacing:3px;color:#ff626b}
+h2,h3{font-weight:800!important;text-transform:uppercase;letter-spacing:-.04em!important}
+[data-testid="stVerticalBlockBorderWrapper"]{border-color:#363636!important;border-radius:17px!important;background:linear-gradient(145deg,#171717,#101010)!important}
+[data-testid="stMetric"]{background:linear-gradient(145deg,#191919,#101010);padding:18px;border-radius:16px;border:1px solid #343434}
+
 .stButton>button{border-radius:11px!important;font-weight:700!important;border:1px solid #414141!important;min-height:48px;color:#fff!important;background:#202020!important;transition:all .18s ease}
 .stButton>button:hover{border-color:var(--red)!important;transform:translateY(-1px)}
 .stButton>button[kind="primary"]{background:linear-gradient(110deg,#c9101b,#ed2530)!important;border-color:#ed2530!important;color:white!important;box-shadow:0 6px 18px #d7192033}
