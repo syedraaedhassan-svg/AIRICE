@@ -457,6 +457,14 @@ footer{visibility:hidden}
 .stButton>button[kind="primary"]{background:linear-gradient(100deg,#f20b72,#c90b59)!important;border-color:#ff398f!important}
 @media(max-width:950px){.discover-head{padding:20px}.discover-stat{display:none}}
 
+/* Sidebar identity correction: one consistent PeerRelay wordmark */
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap');
+.sidebar-brand{align-items:center!important;gap:13px!important;padding:12px 4px 22px!important}
+.sidebar-brand svg{width:48px!important;height:48px!important;flex:0 0 48px!important}
+.sidebar-word{font-family:'Space Grotesk','Manrope',sans-serif!important;font-size:27px!important;line-height:1!important;font-weight:700!important;letter-spacing:-1.7px!important;color:#f7f8fb!important;white-space:nowrap!important}
+.sidebar-word span{color:#ed2632!important}
+.sidebar-tag{font-family:'DM Sans',sans-serif!important;font-size:8px!important;letter-spacing:1.7px!important;font-weight:800!important;color:#9297a3!important;margin-top:8px!important}
+
 </style>
 """,unsafe_allow_html=True)
 
@@ -626,7 +634,7 @@ with SessionLocal() as db:
             <path d="M81 62c-10 11-22 14-35 9" fill="none" stroke="#e31825" stroke-width="6" stroke-linecap="round"/>
             <path d="m53 80-10-9 12-5" fill="none" stroke="#e31825" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <div><div class="sidebar-word">Skill<span>Swap</span></div><div class="sidebar-tag">TEACH · LEARN · EXCHANGE</div></div>
+          <div><div class="sidebar-word">Peer<span>Relay</span></div><div class="sidebar-tag">TEACH · LEARN · EXCHANGE</div></div>
         </div>
         """,unsafe_allow_html=True)
         unread_count=db.query(Notification).filter(Notification.recipient_id==current.id,Notification.is_read==False).count()
