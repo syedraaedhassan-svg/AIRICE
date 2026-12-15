@@ -883,6 +883,15 @@ with SessionLocal() as db:
             chosen_skills=st.multiselect("Skills",all_offered,placeholder="Choose skills",label_visibility="collapsed",key="discover_skills")
             verification_filter=st.selectbox("SKILL STATUS",["Any status","Assessment passed","Evidence submitted"],label_visibility="collapsed")
             st.markdown('<div class="filter-note">Profiles are community-created. Skill checks and peer feedback are shown separately.</div>',unsafe_allow_html=True)
+        # Fetch verification and saved-connection data in two batched queries.
+        directory_ids=[person.id for person in students if person.id!=current.id]
+        verification_by_student={}
+        if directory_ids:
+            verification_rows=db.query(SkillVerification).filter(SkillVerification.student_id.in_(directory_ids)).all()
+            for row in verification_rows:
+                verification_by_student.setdefault(row.student_id,[]).append(row)
+        saved_student_ids={row.saved_student_id for row in db.query(SavedStudent.saved_student_id).filter(SavedStudent.student_id==current.id).all()}
+
         found=[]
         for person in students:
             if person.id==current.id: continue
@@ -893,7 +902,7 @@ with SessionLocal() as db:
             if chosen_skills and not any(any(norm(sel)==norm(x) for x in offered) for sel in chosen_skills): continue
             category_terms=categories.get(category,[])
             if category_terms and not any(any(term in skill.lower() for term in category_terms) for skill in offered): continue
-            checks=db.query(SkillVerification).filter(SkillVerification.student_id==person.id).all()
+            checks=verification_by_student.get(person.id,[])
             passed={norm(v.skill_name) for v in checks if v.status=="Assessment passed"}
             submitted={norm(v.skill_name) for v in checks}
             if verification_filter=="Assessment passed" and not passed: continue
@@ -923,11 +932,11 @@ with SessionLocal() as db:
                     if wants:
                         st.markdown('<div class="skill-label">WANTS TO LEARN</div>',unsafe_allow_html=True)
                         st.markdown(" ".join(f'<span class="want-chip">{x}</span>' for x in wants[:6]),unsafe_allow_html=True)
-                    passed_names=[v.skill_name for v in db.query(SkillVerification).filter(SkillVerification.student_id==person.id,SkillVerification.status=="Assessment passed").all()]
+                    passed_names=[v.skill_name for v in verification_by_student.get(person.id,[]) if v.status=="Assessment passed"]
                     if passed_names: st.caption("Assessment passed: "+", ".join(passed_names))
                     actions=st.columns(2)
                     with actions[0]:
-                        already_saved=db.query(SavedStudent).filter(SavedStudent.student_id==current.id,SavedStudent.saved_student_id==person.id).first()
+                        already_saved=person.id in saved_student_ids
                         if already_saved: st.button("✓ Saved",key=f"save_{person.id}",disabled=True,use_container_width=True)
                         elif st.button("＋ Save student",key=f"save_{person.id}",use_container_width=True):
                             db.add(SavedStudent(student_id=current.id,saved_student_id=person.id)); db.commit(); st.rerun()
