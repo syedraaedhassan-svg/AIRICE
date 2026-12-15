@@ -142,13 +142,20 @@ with SessionLocal() as db:
     except Exception:
         db.rollback()
 
-    # Google OIDC login becomes available after OAuth secrets are configured.
-    if hasattr(st,"user") and st.user.is_logged_in:
-        google_email=(st.user.get("email") or "").strip().lower()
+    # Safely inspect Google login state only after Streamlit auth is configured.
+    google_logged_in=False
+    google_user=None
+    try:
+        google_user=st.user
+        google_logged_in=bool(google_user.is_logged_in)
+    except (KeyError, AttributeError, RuntimeError):
+        google_logged_in=False
+    if google_logged_in:
+        google_email=(google_user.get("email") or "").strip().lower()
         if google_email:
             person=db.query(Student).filter(Student.email==google_email).first()
             if not person:
-                person=Student(name=st.user.get("name") or google_email.split("@")[0],email=google_email)
+                person=Student(name=google_user.get("name") or google_email.split("@")[0],email=google_email)
                 db.add(person); db.commit(); st.session_state.profile_setup=True
             st.session_state.student_id=person.id
             st.session_state.authenticated=True
@@ -226,7 +233,7 @@ with SessionLocal() as db:
         st.markdown("---")
         if st.button("Sign out",use_container_width=True):
             st.session_state.authenticated=False; st.session_state.student_id=None
-            if hasattr(st,"user") and st.user.is_logged_in: st.logout()
+            try:\n                if st.user.is_logged_in: st.logout()\n            except (KeyError, AttributeError, RuntimeError):\n                pass
             st.rerun()
         st.caption("AIRICE '26 · Vibe Coding Challenge")
     students=load_students(db)
