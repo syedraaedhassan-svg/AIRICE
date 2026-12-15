@@ -435,6 +435,27 @@ footer{visibility:hidden}
 .hero-copy .eyebrow{font-size:10px!important;letter-spacing:3px!important;color:#ff6972!important;margin-bottom:15px}
 .hero-copy h1{font-family:'Manrope',sans-serif!important;font-size:clamp(48px,6vw,82px)!important;line-height:.98!important;letter-spacing:-.075em!important;margin:0 0 16px!important;max-width:none!important;color:#fff!important}
 .hero-copy h1 span{color:var(--relay-red)!important}
+
+/* Main landing-page PeerRelay wordmark: rounded, confident display lettering */
+.hero.hero-grid .hero-copy h1{
+ font-family:'Fredoka','Nunito Sans',sans-serif!important;
+ font-size:clamp(52px,6.5vw,88px)!important;
+ font-weight:700!important;
+ letter-spacing:-.035em!important;
+ line-height:1.04!important;
+ text-transform:uppercase!important;
+ transform:none!important;
+ font-stretch:normal!important;
+}
+.hero.hero-grid .hero-copy h1 span{
+ color:var(--relay-red)!important;
+ font-family:'Fredoka','Nunito Sans',sans-serif!important;
+ font-weight:700!important;
+}
+@media(max-width:850px){
+ .hero.hero-grid .hero-copy h1{font-size:clamp(43px,11vw,66px)!important;letter-spacing:-.025em!important}
+}
+
 .hero-copy p{font-size:clamp(15px,1.5vw,19px)!important;line-height:1.55!important;color:#c5c5c5!important;max-width:620px}
 .hero-tags{display:flex;flex-wrap:wrap;gap:9px;margin-top:26px}
 .hero-tags span{font-size:9px;letter-spacing:1.5px;font-weight:800;color:#eee;border:1px solid #393939;border-radius:999px;padding:8px 12px;background:#ffffff08}
