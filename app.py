@@ -98,6 +98,34 @@ class Notification(Base):
     is_read: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
+class LearningCircle(Base):
+    __tablename__ = "learning_circles"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    title: Mapped[str] = mapped_column(String(140))
+    skill: Mapped[str] = mapped_column(String(100), index=True)
+    description: Mapped[str] = mapped_column(Text, default="")
+    format: Mapped[str] = mapped_column(String(30), default="Online")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+class CircleMember(Base):
+    __tablename__ = "learning_circle_members"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    circle_id: Mapped[int] = mapped_column(ForeignKey("learning_circles.id"), index=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    joined_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+class ProjectShowcase(Base):
+    __tablename__ = "project_showcase"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    title: Mapped[str] = mapped_column(String(160))
+    skill: Mapped[str] = mapped_column(String(100), default="")
+    description: Mapped[str] = mapped_column(Text, default="")
+    demo_url: Mapped[str] = mapped_column(String(500), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
 def get_database():
     url = os.getenv("DATABASE_URL")
     if not url:
@@ -465,6 +493,12 @@ footer{visibility:hidden}
 .sidebar-word span{color:#ed2632!important}
 .sidebar-tag{font-family:'DM Sans',sans-serif!important;font-size:8px!important;letter-spacing:1.7px!important;font-weight:800!important;color:#9297a3!important;margin-top:8px!important}
 
+/* Friendly, rounded PeerRelay display typography */
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap');
+.sidebar-word{font-family:'Fredoka','Nunito Sans',sans-serif!important;font-size:29px!important;font-weight:700!important;letter-spacing:-1.15px!important}
+.sidebar-word span{color:#ed2632!important}
+h1,h2,h3,[data-testid="stMetricValue"]{font-family:'Fredoka','Nunito Sans',sans-serif!important;letter-spacing:-.035em}
+
 </style>
 """,unsafe_allow_html=True)
 
@@ -640,7 +674,7 @@ with SessionLocal() as db:
         unread_count=db.query(Notification).filter(Notification.recipient_id==current.id,Notification.is_read==False).count()
         st.caption(f"🔔 {unread_count} unread notification(s)")
         st.caption(f"Signed in as {current.name}")
-        page=st.radio("NAVIGATION",["Overview","Discover skills","Skill validation","Smart matches","AI Match Assistant","Exchange requests","Messages","Schedule sessions","Saved students","Reviews","Notifications","My profile"],label_visibility="visible")
+        page=st.radio("NAVIGATION",["Overview","Discover skills","Skill validation","Smart matches","AI Match Assistant","Learning circles","Project showcase","Exchange requests","Messages","Schedule sessions","Saved students","Reviews","Notifications","My profile"],label_visibility="visible")
         st.markdown("---")
         if st.button("Sign out",use_container_width=True):
             st.session_state.authenticated=False; st.session_state.student_id=None
@@ -1050,6 +1084,80 @@ with SessionLocal() as db:
                     st.write(person.bio or "Ready to exchange skills.")
                     if st.button("Remove from saved",key=f"unsave_{item.id}"):
                         db.delete(item); db.commit(); st.rerun()
+
+    elif page == "Learning circles":
+        st.markdown('<div class="discover-head"><div><div class="discover-kicker">LEARN TOGETHER</div><h1>Learning <span>circles.</span></h1><p>Build a small peer group around a skill, shared goal or creative project.</p></div><div class="discover-stat"><strong>02</strong><small>CREATE · JOIN · COLLABORATE</small></div></div>',unsafe_allow_html=True)
+        with st.expander("＋ CREATE A LEARNING CIRCLE",expanded=False):
+            with st.form("create_learning_circle"):
+                circle_title=st.text_input("Circle name",placeholder="e.g. Weekend Python Lab")
+                circle_skill=st.text_input("Main skill or topic",placeholder="Python, robotics, public speaking…")
+                circle_desc=st.text_area("What will members work on?",placeholder="Share the goal, level and what members can expect.")
+                circle_format=st.selectbox("Meet-up format",["Online","In person","Hybrid"])
+                create_circle=st.form_submit_button("Create circle",type="primary",use_container_width=True)
+                if create_circle:
+                    if not circle_title.strip() or not circle_skill.strip():
+                        st.error("Add a circle name and a main skill.")
+                    else:
+                        circle=LearningCircle(owner_id=current.id,title=circle_title.strip(),skill=circle_skill.strip(),description=circle_desc.strip(),format=circle_format)
+                        db.add(circle); db.flush()
+                        db.add(CircleMember(circle_id=circle.id,student_id=current.id))
+                        db.commit(); st.success("Your learning circle is live."); st.rerun()
+        circles=db.query(LearningCircle).order_by(LearningCircle.created_at.desc()).all()
+        if not circles:
+            st.info("No circles yet. Create the first one and invite other students.")
+        for circle in circles:
+            owner=db.get(Student,circle.owner_id)
+            members=db.query(CircleMember).filter(CircleMember.circle_id==circle.id).all()
+            mine=any(m.student_id==current.id for m in members)
+            with st.container(border=True):
+                left,right=st.columns([4,1])
+                with left:
+                    st.markdown(f"### {circle.title}")
+                    st.markdown(f"**{circle.skill}** · {circle.format} · {len(members)} member(s)")
+                    st.write(circle.description or "A student-led space to learn and practise together.")
+                    st.caption(f"Organised by {owner.name if owner else 'Student'}")
+                with right:
+                    if mine:
+                        st.success("MEMBER")
+                    elif st.button("Join circle",key=f"join_circle_{circle.id}",type="primary",use_container_width=True):
+                        db.add(CircleMember(circle_id=circle.id,student_id=current.id))
+                        notify(db,circle.owner_id,"New learning circle member",f"{current.name} joined {circle.title}.")
+                        db.commit(); st.rerun()
+                if mine:
+                    peers=[db.get(Student,m.student_id) for m in members if m.student_id!=current.id]
+                    st.caption("Members: "+(", ".join(p.name for p in peers if p) if peers else "You're the first member — invite peers from Discover skills."))
+
+    elif page == "Project showcase":
+        st.markdown('<div class="discover-head"><div><div class="discover-kicker">SHOW WHAT YOU CAN DO</div><h1>Project <span>showcase.</span></h1><p>A living portfolio of things students have built, designed, researched or created.</p></div><div class="discover-stat"><strong>03</strong><small>MAKE · SHARE · INSPIRE</small></div></div>',unsafe_allow_html=True)
+        with st.expander("＋ ADD A PROJECT",expanded=False):
+            with st.form("add_showcase_project"):
+                project_title=st.text_input("Project title",placeholder="What did you create?")
+                project_skill=st.text_input("Skills demonstrated",placeholder="Python, CAD, graphic design…")
+                project_desc=st.text_area("Project description",placeholder="What problem did it solve? What did you learn?")
+                project_url=st.text_input("Project link (optional)",placeholder="GitHub, portfolio, video or demo URL")
+                add_project=st.form_submit_button("Publish project",type="primary",use_container_width=True)
+                if add_project:
+                    if not project_title.strip() or not project_desc.strip():
+                        st.error("Add a project title and a short description.")
+                    else:
+                        db.add(ProjectShowcase(student_id=current.id,title=project_title.strip(),skill=project_skill.strip(),description=project_desc.strip(),demo_url=project_url.strip()))
+                        db.commit(); st.success("Project published to the showcase."); st.rerun()
+        projects=db.query(ProjectShowcase).order_by(ProjectShowcase.created_at.desc()).all()
+        if not projects:
+            st.info("The showcase is ready for its first project. Add something you've made.")
+        for project in projects:
+            owner=db.get(Student,project.student_id)
+            with st.container(border=True):
+                st.markdown(f"### {project.title}")
+                st.caption(f"BY {owner.name if owner else 'Student'} · {project.created_at.strftime('%d %b %Y')}")
+                if project.skill:
+                    st.markdown("**SKILLS:** "+project.skill)
+                st.write(project.description)
+                if project.demo_url:
+                    st.markdown(f"[Open project / demo]({project.demo_url})")
+                if project.student_id==current.id:
+                    if st.button("Delete my project",key=f"delete_project_{project.id}"):
+                        db.delete(project); db.commit(); st.rerun()
 
     elif page == "Reviews":
         st.markdown("## ⭐ COMMUNITY REVIEWS")
