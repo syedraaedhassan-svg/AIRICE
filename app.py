@@ -2,7 +2,7 @@ import os, hashlib, hmac, secrets, base64
 from datetime import datetime
 import streamlit as st
 from sqlalchemy import create_engine, String, Integer, DateTime, ForeignKey, Text, select, inspect, text
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker, selectinload
 
 st.set_page_config(page_title="PeerRelay | Student Skill Exchange", page_icon="🔁", layout="wide", initial_sidebar_state="expanded")
 
@@ -249,7 +249,8 @@ def skills_for(student, kind):
     return [s.name for s in student.skills if s.kind == kind]
 
 def load_students(db):
-    return db.query(Student).order_by(Student.name.asc()).all()
+    # Load skills in one batched query instead of triggering one query per student.
+    return db.query(Student).options(selectinload(Student.skills)).order_by(Student.name.asc()).limit(500).all()
 
 def compatible_pairs(students, current_id=None):
     pairs = []
@@ -578,6 +579,38 @@ h1,h2,h3,[data-testid="stMetricValue"],.sidebar-word,.hero.hero-grid .hero-copy 
 [data-testid="stHorizontalBlock"]{min-width:0!important}
 [data-testid="column"]{min-width:0!important}
 
+
+/* Compact circular AI launcher and animated side drawer */
+.st-key-ai_float_launcher{
+ position:fixed!important;right:24px!important;bottom:24px!important;top:auto!important;
+ z-index:100001!important;width:58px!important;height:58px!important;margin:0!important;padding:0!important;
+}
+.st-key-ai_float_launcher [data-testid="stButton"]{width:58px!important;height:58px!important}
+.st-key-ai_float_launcher button{
+ width:58px!important;height:58px!important;min-height:58px!important;padding:0!important;
+ border-radius:50%!important;border:2px solid #ff6972!important;
+ background:radial-gradient(circle at 30% 25%,#ff4654,#a90e1b 75%)!important;
+ color:#fff!important;font-size:27px!important;font-weight:500!important;
+ box-shadow:0 8px 28px #000c,0 0 24px #e3182544!important;
+}
+.st-key-ai_float_launcher button p{font-size:27px!important;line-height:1!important}
+.st-key-ai_side_panel{
+ position:fixed!important;right:94px!important;bottom:24px!important;top:auto!important;
+ z-index:100000!important;width:min(390px,calc(100vw - 112px))!important;
+ max-height:min(76vh,720px)!important;overflow-y:auto!important;
+ padding:20px!important;border:1px solid #3a3031!important;border-radius:20px!important;
+ background:linear-gradient(145deg,#171719,#090909)!important;
+ box-shadow:0 18px 60px #000d,0 0 28px #e3182520!important;
+ animation:peerrelay-drawer-in .24s ease-out both!important;
+}
+@keyframes peerrelay-drawer-in{from{opacity:0;transform:translateX(18px) scale(.98)}to{opacity:1;transform:translateX(0) scale(1)}}
+.st-key-ai_side_panel [data-testid="stForm"]{border:0!important;padding:0!important}
+.st-key-ai_side_panel h2,.st-key-ai_side_panel h3{font-size:20px!important}
+@media(max-width:600px){
+ .st-key-ai_float_launcher{right:16px!important;bottom:16px!important}
+ .st-key-ai_side_panel{right:12px!important;bottom:86px!important;width:calc(100vw - 24px)!important;max-height:72vh!important}
+}
+
 /* Compact sidebar + primary horizontal navigation */
 .top-navigation-label{font-size:10px;font-weight:900;letter-spacing:2.5px;color:#ff626b;margin:2px 0 8px}
 [data-testid="stHorizontalBlock"] [data-testid="stRadio"] [role="radiogroup"]{display:flex;flex-wrap:wrap;gap:8px}
@@ -769,17 +802,92 @@ with SessionLocal() as db:
     st.markdown('<div class="top-navigation-label">PEERRELAY / CAMPUS NETWORK</div>',unsafe_allow_html=True)
     page_top=st.radio("MAIN NAVIGATION",top_pages,index=top_pages.index(st.session_state.get("active_page")) if st.session_state.get("active_page") in top_pages else 0,horizontal=True,label_visibility="collapsed",key="top_nav",on_change=_sync_top_nav)
     page=st.session_state.get("active_page",page_top)
-    if page not in top_pages and page not in secondary_pages and page!="AI Match Assistant":
+    if page not in top_pages and page not in secondary_pages:
         page="Overview"
         st.session_state.active_page=page
 
-    # Floating Match Assistant launcher, kept separate from the primary navigation.
+    # Floating AI assistant launcher. The assistant opens as an overlay, not a new page.
+    if "ai_panel_open" not in st.session_state:
+        st.session_state.ai_panel_open=False
     with st.container(key="ai_float_launcher"):
-        float_label="✕ Close Match Assistant" if page=="AI Match Assistant" else "✦ AI Match"
-        if st.button(float_label,key="ai_float_button",type="primary",use_container_width=True):
-            st.session_state.active_page="Overview" if page=="AI Match Assistant" else "AI Match Assistant"
+        if st.button("✦",key="ai_float_button",type="primary",help="Open PeerRelay AI Match Assistant"):
+            st.session_state.ai_panel_open=not st.session_state.ai_panel_open
             st.rerun()
     students=load_students(db)
+
+    if st.session_state.get("ai_panel_open",False):
+        with st.container(key="ai_side_panel"):
+            panel_head, panel_close=st.columns([5,1])
+            with panel_head:
+                st.markdown("### ✦ PeerRelay Match Assistant")
+            with panel_close:
+                if st.button("×",key="ai_panel_close",help="Close assistant"):
+                    st.session_state.ai_panel_open=False
+                    st.rerun()
+            st.markdown("""
+            <div class="ai-hero">
+              <div class="ai-kicker">PEERRELAY INTELLIGENCE · PERSONAL MATCHMAKER</div>
+              <h2>Find your people.</h2>
+              <p>Tell the assistant what excites you, what you want to build, or what you want to learn. It ranks students with related skills and interests.</p>
+            </div>
+            """,unsafe_allow_html=True)
+            st.markdown("### What are you interested in?")
+            st.caption("Try describing a project, a subject, a hobby, or a skill you want to pick up.")
+            with st.form("ai_match_assistant_form"):
+                interest_query=st.text_area("Describe your interests",placeholder="Example: I love robotics, Arduino and building practical projects. I'd also like to learn graphic design.",height=110)
+                submitted=st.form_submit_button("✦ Find my people",type="primary",use_container_width=True)
+            if submitted:
+                st.session_state.ai_match_query=interest_query.strip()
+            query=st.session_state.get("ai_match_query","")
+            if query:
+                st.markdown("### Your recommended connections")
+                recommendations=assistant_recommendations(db,current,students,query)
+                if not recommendations:
+                    st.info("I couldn't find a close match yet. Try broader interests, or add more skills and a short bio to your profile.")
+                else:
+                    st.caption(f"Found {len(recommendations)} students with related skills or interests. Matches are ranked using profile skills, interests and possible two-way swaps.")
+                    for score,person,learns,teaches,reasons in recommendations:
+                        with st.container(border=True):
+                            top_left,top_right=st.columns([4,1])
+                            with top_left:
+                                st.markdown(f"### {person.name}")
+                                st.caption(person.university or "Student community member")
+                            with top_right:
+                                st.markdown(f'<span class="ai-score">RELEVANCE {min(98,55+score*5)}%</span>',unsafe_allow_html=True)
+                            if person.bio:
+                                st.write(person.bio[:260])
+                            if skills_for(person,"offer"):
+                                st.markdown("**Can teach:** " + " · ".join(skills_for(person,"offer")[:6]))
+                            if skills_for(person,"want"):
+                                st.markdown("**Wants to learn:** " + " · ".join(skills_for(person,"want")[:6]))
+                            if reasons:
+                                st.caption("Why this match: " + "; ".join(reasons))
+                            actions=st.columns(2)
+                            with actions[0]:
+                                if db.query(SavedStudent).filter(SavedStudent.student_id==current.id,SavedStudent.saved_student_id==person.id).first():
+                                    st.button("✓ Saved",key=f"ai_saved_{person.id}",disabled=True,use_container_width=True)
+                                elif st.button("＋ Save connection",key=f"ai_save_{person.id}",use_container_width=True):
+                                    db.add(SavedStudent(student_id=current.id,saved_student_id=person.id)); db.commit(); st.rerun()
+                            with actions[1]:
+                                active_request=db.query(Exchange).filter(Exchange.sender_id==current.id,Exchange.receiver_id==person.id,Exchange.status.in_(["Pending","Accepted"])).first()
+                                if learns and teaches and not active_request:
+                                    if st.button("Request peer exchange",key=f"ai_request_{person.id}",type="primary",use_container_width=True):
+                                        db.add(Exchange(sender_id=current.id,receiver_id=person.id,skill_from_receiver=learns[0],skill_from_sender=teaches[0],message=f"I found you through PeerRelay's Match Assistant. I'd love to exchange {learns[0]} for {teaches[0]}."))
+                                        notify(db,person.id,"New AI-assisted skill match",f"{current.name} found a possible skill exchange with you.")
+                                        db.commit(); st.success("Request sent!"); st.rerun()
+                                elif active_request:
+                                    st.button("Request already active",key=f"ai_active_{person.id}",disabled=True,use_container_width=True)
+                                else:
+                                    st.button("Add a matching skill to swap",key=f"ai_no_swap_{person.id}",disabled=True,use_container_width=True)
+            else:
+                st.info("Your assistant is ready. Describe your interests above to get personalised student recommendations.")
+                st.markdown("**Ideas to try**")
+                st.write("• Robotics, electronics and building things")
+                st.write("• UI/UX design, illustration and creative tools")
+                st.write("• Entrepreneurship, marketing and startups")
+                st.write("• Coding, AI and data science")
+        
+
     st.markdown("""
     <section class="hero hero-grid">
       <div class="hero-copy">
@@ -909,7 +1017,7 @@ with SessionLocal() as db:
             assistant_query=st.text_area("Ask the matchmaker",placeholder="I want to learn Python and find people interested in robotics…",height=145,label_visibility="collapsed",key="discover_ai_query")
             if st.button("✦ Find matches",type="primary",use_container_width=True,key="discover_ai_go"):
                 st.session_state.ai_match_query=assistant_query.strip()
-                st.session_state.active_page="AI Match Assistant"; st.rerun()
+                st.session_state.ai_panel_open=True; st.rerun()
             st.markdown('<div class="match-tip"><b>TRY ASKING</b><br>“Who can help me learn UI design?”<br><br>“Find robotics enthusiasts.”<br><br>“I can teach Python and want to learn AI.”</div>',unsafe_allow_html=True)
 
     elif page == "Skill validation":
@@ -1019,68 +1127,8 @@ with SessionLocal() as db:
                             db.commit(); st.success("Request sent!"); st.rerun()
 
     elif page == "AI Match Assistant":
-        st.markdown("""
-        <div class="ai-hero">
-          <div class="ai-kicker">PEERRELAY INTELLIGENCE · PERSONAL MATCHMAKER</div>
-          <h2>Find your people.</h2>
-          <p>Tell the assistant what excites you, what you want to build, or what you want to learn. It ranks students with related skills and interests.</p>
-        </div>
-        """,unsafe_allow_html=True)
-        st.markdown("### What are you interested in?")
-        st.caption("Try describing a project, a subject, a hobby, or a skill you want to pick up.")
-        with st.form("ai_match_assistant_form"):
-            interest_query=st.text_area("Describe your interests",placeholder="Example: I love robotics, Arduino and building practical projects. I'd also like to learn graphic design.",height=110)
-            submitted=st.form_submit_button("✦ Find my people",type="primary",use_container_width=True)
-        if submitted:
-            st.session_state.ai_match_query=interest_query.strip()
-        query=st.session_state.get("ai_match_query","")
-        if query:
-            st.markdown("### Your recommended connections")
-            recommendations=assistant_recommendations(db,current,students,query)
-            if not recommendations:
-                st.info("I couldn't find a close match yet. Try broader interests, or add more skills and a short bio to your profile.")
-            else:
-                st.caption(f"Found {len(recommendations)} students with related skills or interests. Matches are ranked using profile skills, interests and possible two-way swaps.")
-                for score,person,learns,teaches,reasons in recommendations:
-                    with st.container(border=True):
-                        top_left,top_right=st.columns([4,1])
-                        with top_left:
-                            st.markdown(f"### {person.name}")
-                            st.caption(person.university or "Student community member")
-                        with top_right:
-                            st.markdown(f'<span class="ai-score">RELEVANCE {min(98,55+score*5)}%</span>',unsafe_allow_html=True)
-                        if person.bio:
-                            st.write(person.bio[:260])
-                        if skills_for(person,"offer"):
-                            st.markdown("**Can teach:** " + " · ".join(skills_for(person,"offer")[:6]))
-                        if skills_for(person,"want"):
-                            st.markdown("**Wants to learn:** " + " · ".join(skills_for(person,"want")[:6]))
-                        if reasons:
-                            st.caption("Why this match: " + "; ".join(reasons))
-                        actions=st.columns(2)
-                        with actions[0]:
-                            if db.query(SavedStudent).filter(SavedStudent.student_id==current.id,SavedStudent.saved_student_id==person.id).first():
-                                st.button("✓ Saved",key=f"ai_saved_{person.id}",disabled=True,use_container_width=True)
-                            elif st.button("＋ Save connection",key=f"ai_save_{person.id}",use_container_width=True):
-                                db.add(SavedStudent(student_id=current.id,saved_student_id=person.id)); db.commit(); st.rerun()
-                        with actions[1]:
-                            active_request=db.query(Exchange).filter(Exchange.sender_id==current.id,Exchange.receiver_id==person.id,Exchange.status.in_(["Pending","Accepted"])).first()
-                            if learns and teaches and not active_request:
-                                if st.button("Request peer exchange",key=f"ai_request_{person.id}",type="primary",use_container_width=True):
-                                    db.add(Exchange(sender_id=current.id,receiver_id=person.id,skill_from_receiver=learns[0],skill_from_sender=teaches[0],message=f"I found you through PeerRelay's Match Assistant. I'd love to exchange {learns[0]} for {teaches[0]}."))
-                                    notify(db,person.id,"New AI-assisted skill match",f"{current.name} found a possible skill exchange with you.")
-                                    db.commit(); st.success("Request sent!"); st.rerun()
-                            elif active_request:
-                                st.button("Request already active",key=f"ai_active_{person.id}",disabled=True,use_container_width=True)
-                            else:
-                                st.button("Add a matching skill to swap",key=f"ai_no_swap_{person.id}",disabled=True,use_container_width=True)
-        else:
-            st.info("Your assistant is ready. Describe your interests above to get personalised student recommendations.")
-            st.markdown("**Ideas to try**")
-            st.write("• Robotics, electronics and building things")
-            st.write("• UI/UX design, illustration and creative tools")
-            st.write("• Entrepreneurship, marketing and startups")
-            st.write("• Coding, AI and data science")
+        st.session_state.active_page="Overview"
+        st.rerun()
 
     elif page == "Exchange requests":
         st.subheader("📨 Exchange dashboard")
