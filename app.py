@@ -237,6 +237,38 @@ h1,h2,h3{font-family:'Manrope',sans-serif;letter-spacing:-.035em}
 .metric .num{font-size:30px;font-weight:800;color:#ff414b;font-family:Manrope}.metric .lbl{font-size:11px;color:#aaa;font-weight:700;text-transform:uppercase;letter-spacing:1.2px}
 .pill{display:inline-block;background:#351114;color:#fff;border:1px solid #76252a;border-radius:99px;padding:6px 11px;font-size:12px;font-weight:700;margin:3px 4px 3px 0}
 .small-muted{color:#aaa;font-size:13px}
+/* SkillSwap dashboard refinement */
+[data-testid="stSidebar"]>div:first-child{padding-top:1.35rem}
+.sidebar-brand{display:flex;align-items:center;gap:12px;padding:10px 4px 24px;margin-bottom:20px;border-bottom:1px solid #303030}
+.sidebar-brand svg{width:54px;height:48px;flex:0 0 54px;filter:drop-shadow(0 4px 12px #e3182538)}
+.sidebar-word{font-family:'Manrope',sans-serif;font-size:25px;line-height:1;font-weight:800;letter-spacing:-1.4px;color:#fff;white-space:nowrap}
+.sidebar-word span{color:#ed2632}
+.sidebar-tag{font-size:8px;letter-spacing:1.4px;font-weight:800;color:#aaa;margin-top:7px;white-space:nowrap}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p{color:#aaa}
+[data-testid="stSidebar"] [role="radiogroup"]{gap:6px}
+[data-testid="stSidebar"] [role="radiogroup"] label{padding:8px 10px;border-radius:10px;transition:background .18s ease}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover{background:#242424}
+[data-testid="stSidebar"] [role="radiogroup"] label[data-checked="true"]{background:linear-gradient(90deg,#391216,#211012);border:1px solid #65232a}
+[data-testid="stSidebar"] [role="radiogroup"] label[data-checked="true"] p{color:#fff!important;font-weight:800}
+[data-testid="stSidebar"] hr{border-color:#333}
+.hero{min-height:230px;display:flex;flex-direction:column;justify-content:center}
+.hero:after{content:"";width:190px;height:150px;right:5%;top:50%;transform:translateY(-50%);background:
+radial-gradient(circle at 30% 24%,#fff 0 11px,transparent 12px),
+radial-gradient(ellipse at 30% 66%,#fff 0 22px,transparent 23px),
+radial-gradient(circle at 72% 24%,#e31825 0 11px,transparent 12px),
+radial-gradient(ellipse at 72% 66%,#e31825 0 22px,transparent 23px);
+opacity:.10}
+.hero h1{max-width:70%;font-size:clamp(42px,5vw,68px)!important}
+.metric{position:relative;overflow:hidden;min-height:120px;padding:24px!important;background:linear-gradient(145deg,#1b1b1b,#101010)!important}
+.metric:after{content:"";position:absolute;right:-22px;bottom:-42px;width:110px;height:110px;border:1px solid #e3182538;border-radius:50%;box-shadow:0 0 0 15px #e3182508,0 0 0 30px #e3182506}
+.metric .num{font-size:38px;line-height:1.1;color:#ff4651}
+.metric .lbl{margin-top:9px;letter-spacing:1.5px}
+.panel{min-height:145px;position:relative;overflow:hidden;background:linear-gradient(145deg,#191919,#101010)!important}
+.panel b{font-size:16px;letter-spacing:-.2px}
+.pill{padding:7px 13px;background:#321115;border-color:#81232d;color:#fff}
+[data-testid="stVerticalBlockBorderWrapper"]{box-shadow:0 10px 26px #0004}
+@media(max-width:850px){.hero{min-height:190px}.hero:after{right:0;opacity:.06}.hero h1{max-width:100%}.metric{min-height:100px;padding:17px!important}}
+
 /* Cinematic editorial direction: bold type, dramatic lighting, strong graphic motif */
 .hero{position:relative;overflow:hidden;padding:42px 42px!important;background:linear-gradient(110deg,#1b1011 0%,#121212 48%,#080808 100%)!important}
 .hero:after{content:"⇄";position:absolute;right:5%;top:50%;transform:translateY(-55%);font-size:clamp(100px,15vw,205px);font-weight:800;color:#e3182520;line-height:1;pointer-events:none}
@@ -420,7 +452,21 @@ with SessionLocal() as db:
 
     st.markdown('<div class="hero"><div class="eyebrow">A CAMPUS COMMUNITY, POWERED BY COLLABORATION</div><h1>SkillSwap</h1><p>Trade what you know. Learn what you love. No money. Just skills.</p></div>',unsafe_allow_html=True)
     with st.sidebar:
-        st.markdown("## SKILLSWAP")
+        st.markdown("""
+        <div class="sidebar-brand">
+          <svg viewBox="0 0 120 92" role="img" aria-label="SkillSwap logo">
+            <circle cx="27" cy="25" r="13" fill="#fff"/>
+            <path d="M7 75c1-22 8-34 20-34s20 12 21 34" fill="#fff"/>
+            <circle cx="93" cy="25" r="13" fill="#e31825"/>
+            <path d="M72 75c1-22 9-34 21-34s19 12 20 34" fill="#e31825"/>
+            <path d="M39 49c10-11 22-14 35-9" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+            <path d="m67 31 10 9-12 5" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M81 62c-10 11-22 14-35 9" fill="none" stroke="#e31825" stroke-width="6" stroke-linecap="round"/>
+            <path d="m53 80-10-9 12-5" fill="none" stroke="#e31825" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div><div class="sidebar-word">Skill<span>Swap</span></div><div class="sidebar-tag">TEACH · LEARN · EXCHANGE</div></div>
+        </div>
+        """,unsafe_allow_html=True)
         unread_count=db.query(Notification).filter(Notification.recipient_id==current.id,Notification.is_read==False).count()
         st.caption(f"🔔 {unread_count} unread notification(s)")
         st.caption(f"Signed in as {current.name}")
