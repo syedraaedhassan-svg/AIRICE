@@ -597,6 +597,10 @@ with SessionLocal() as db:
             if not person:
                 person=Student(name=google_user.get("name") or google_email.split("@")[0],email=google_email)
                 db.add(person); db.commit(); st.session_state.profile_setup=True
+            if not st.session_state.get("authenticated"):
+                st.session_state.active_page="Overview"
+                st.session_state.top_nav="Overview"
+                st.session_state.side_nav=None
             st.session_state.student_id=person.id
             st.session_state.authenticated=True
 
@@ -630,6 +634,7 @@ with SessionLocal() as db:
                     person=db.query(Student).filter(Student.email==email.strip().lower()).first()
                     if person and person.password_hash and check_password(password,person.password_hash):
                         st.session_state.student_id=person.id; st.session_state.authenticated=True
+                        st.session_state.active_page="Overview"; st.session_state.top_nav="Overview"; st.session_state.side_nav=None
                         st.session_state.profile_setup=False; st.rerun()
                     else: st.error("Email or password is incorrect.")
         with signup:
@@ -651,6 +656,7 @@ with SessionLocal() as db:
                         person=Student(name=name.strip(),email=normalized,password_hash=make_password_hash(password))
                         db.add(person); db.commit()
                         st.session_state.student_id=person.id; st.session_state.authenticated=True
+                        st.session_state.active_page="Overview"; st.session_state.top_nav="Overview"; st.session_state.side_nav=None
                         st.session_state.profile_setup=True; st.rerun()
         with google:
             st.markdown("### Continue with Google")
@@ -728,6 +734,7 @@ with SessionLocal() as db:
         st.markdown("---")
         if st.button("Sign out",use_container_width=True):
             st.session_state.authenticated=False; st.session_state.student_id=None
+            st.session_state.active_page="Overview"; st.session_state.top_nav="Overview"; st.session_state.side_nav=None
             try:
                 if st.user.is_logged_in: st.logout()
             except (KeyError, AttributeError, RuntimeError):
