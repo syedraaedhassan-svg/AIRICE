@@ -91,56 +91,55 @@ def compatible_pairs(students, current_id=None):
                 pairs.append((person, offered, wanted))
     return pairs
 
-# Visual system — premium monochrome interface with sharp red accents
+# Visual system — polished black / white / red SkillSwap identity
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
-:root{color-scheme:dark;--red:#e31825;--red2:#ff3944;--bg:#080808;--surface:#121212;--surface2:#1a1a1a;--line:#303030;--muted:#aaa}
+:root{color-scheme:dark;--red:#e31825;--bg:#080808;--surface:#141414;--line:#303030}
 html,body,[class*="css"]{font-family:'DM Sans',sans-serif}
 .stApp,[data-testid="stAppViewContainer"]{background:radial-gradient(ellipse at 50% -20%,#241012 0%,#090909 46%,#070707 100%)!important;color:#fff!important}
 [data-testid="stHeader"]{background:transparent!important}
-.block-container{padding:1rem clamp(16px,3.2vw,54px) .75rem!important;max-width:1500px!important}
+.block-container{padding:1rem clamp(18px,3vw,48px) 1rem!important;max-width:1500px!important}
 h1,h2,h3,h4,p,label,li,[data-testid="stMarkdownContainer"]{color:#f7f7f7}
 h1,h2,h3{font-family:'Manrope',sans-serif;letter-spacing:-.035em}
-.hero{padding:30px 34px;border-radius:20px;background:linear-gradient(115deg,#151515,#101010);color:white;margin-bottom:24px;border:1px solid #303030;border-left:5px solid var(--red);box-shadow:0 14px 38px #0008}
-.hero h1{color:white;font-size:36px;margin:0 0 6px}.hero p{color:#c9c9c9;margin:0;font-size:15px}
+.hero{padding:30px 34px;border-radius:20px;background:linear-gradient(115deg,#151515,#101010);margin-bottom:22px;border:1px solid #303030;border-left:5px solid var(--red);box-shadow:0 14px 38px #0008}
+.hero h1{color:#fff;font-size:36px;margin:0 0 6px}.hero p{color:#c9c9c9;margin:0;font-size:15px}
 .eyebrow{letter-spacing:2px;text-transform:uppercase;font-size:11px;font-weight:800;color:#ff626a}
 .panel,.metric{background:linear-gradient(145deg,#171717,#101010);border:1px solid #303030;border-radius:18px;padding:22px;box-shadow:0 12px 30px #0005;margin-bottom:16px}
 .metric .num{font-size:30px;font-weight:800;color:#ff414b;font-family:Manrope}.metric .lbl{font-size:11px;color:#aaa;font-weight:700;text-transform:uppercase;letter-spacing:1.2px}
 .pill{display:inline-block;background:#351114;color:#fff;border:1px solid #76252a;border-radius:99px;padding:6px 11px;font-size:12px;font-weight:700;margin:3px 4px 3px 0}
 .small-muted{color:#aaa;font-size:13px}
-.stButton>button{border-radius:11px!important;font-weight:700!important;border:1px solid #414141!important;min-height:44px;color:#fff!important;background:#202020!important;transition:all .18s ease}
-.stButton>button:hover{border-color:var(--red)!important;color:#fff!important;transform:translateY(-1px)}
+.stButton>button{border-radius:11px!important;font-weight:700!important;border:1px solid #414141!important;min-height:48px;color:#fff!important;background:#202020!important;transition:all .18s ease}
+.stButton>button:hover{border-color:var(--red)!important;transform:translateY(-1px)}
 .stButton>button[kind="primary"]{background:linear-gradient(110deg,#c9101b,#ed2530)!important;border-color:#ed2530!important;color:white!important;box-shadow:0 6px 18px #d7192033}
 [data-testid="stSidebar"]{background:#101010!important;border-right:1px solid #292929}
 [data-testid="stSidebar"] *{color:#eee!important}
-div[data-testid="stForm"],[data-testid="stForm"]{background:linear-gradient(145deg,#151515,#101010)!important;border:1px solid #303030!important;border-radius:17px!important;padding:22px!important}
-.stTextInput input,.stTextArea textarea,.stSelectbox div[data-baseweb="select"],[data-baseweb="input"] input{border-radius:10px!important;background:#222!important;color:#fff!important;border:1px solid #454545!important;min-height:44px}
+div[data-testid="stForm"],[data-testid="stForm"]{background:linear-gradient(145deg,#151515,#101010)!important;border:1px solid #303030!important;border-radius:20px!important;padding:clamp(24px,3vw,42px)!important;min-height:330px}
+.stTextInput input,.stTextArea textarea,.stSelectbox div[data-baseweb="select"],[data-baseweb="input"] input{border-radius:11px!important;background:#222!important;color:#fff!important;border:1px solid #454545!important;min-height:54px}
 .stTextInput input:focus,.stTextArea textarea:focus{border-color:#e31825!important;box-shadow:0 0 0 1px #e31825!important}
 .stTextInput label,.stTextArea label,.stSelectbox label,[data-testid="stWidgetLabel"] p{color:#eee!important;font-weight:600}
 input::placeholder,textarea::placeholder{color:#999!important}
-[data-baseweb="tab-list"]{background:#111!important;border-bottom:1px solid #333!important;gap:12px}
-[data-baseweb="tab"]{color:#ddd!important;font-weight:700!important}
+[data-baseweb="tab-list"]{background:#111!important;border-bottom:1px solid #333!important;gap:16px}
+[data-baseweb="tab"]{color:#ddd!important;font-weight:700!important;font-size:16px!important}
 [data-baseweb="tab"][aria-selected="true"]{border-bottom:3px solid var(--red)!important;color:#fff!important}
-[data-testid="stDataFrame"],[data-testid="stTable"]{background:#141414;border-radius:14px}
-.auth-wrap{width:100%;max-width:none;box-sizing:border-box;min-height:0;margin:0 auto 14px;padding:24px clamp(18px,4vw,64px) 22px;background:linear-gradient(135deg,#141414 0%,#0d0d0d 65%,#170b0c 100%);border:1px solid #383838;border-radius:24px;box-shadow:0 22px 70px #000b;text-align:center;position:relative}
+.auth-wrap{width:100%;box-sizing:border-box;min-height:0;margin:0 auto 20px;padding:34px clamp(18px,4vw,64px) 30px;background:linear-gradient(135deg,#141414 0%,#0d0d0d 65%,#170b0c 100%);border:1px solid #383838;border-radius:24px;box-shadow:0 22px 70px #000b;text-align:center;position:relative}
 .auth-wrap:before{content:"";display:block;position:absolute;left:0;top:0;width:100%;height:3px;background:linear-gradient(90deg,transparent,#e31825 28%,#e31825 72%,transparent);border-radius:24px 24px 0 0}
-.brand-lockup{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:center;gap:clamp(10px,2vw,22px);width:100%;max-width:760px;margin:0 auto 4px}
-.brand-symbol{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:clamp(54px,6vw,78px);height:clamp(54px,6vw,78px);border-radius:18px;background:linear-gradient(145deg,#fa303a,#b90814);color:#fff;font-family:Manrope,sans-serif;font-size:52px;font-weight:800;font-style:normal;line-height:1;letter-spacing:0;padding:0;margin:0;text-align:center;box-shadow:0 8px 26px #e318253d,inset 0 1px 0 #ffffff55}
-.brand-word{display:block;white-space:nowrap;font-family:Manrope,sans-serif;font-size:clamp(30px,4.2vw,54px);line-height:1.05;font-weight:800;letter-spacing:-.055em;color:#fff}
+.brand-lockup{display:flex;align-items:center;justify-content:center;gap:16px;width:100%;margin:0 auto 4px}
+.brand-symbol{display:block;flex:0 0 auto;width:clamp(66px,7vw,94px);height:auto;filter:drop-shadow(0 8px 18px #e3182530)}
+.brand-word{display:block;white-space:nowrap;font-family:Manrope,sans-serif;font-size:clamp(34px,4.2vw,58px);line-height:1.05;font-weight:800;letter-spacing:-.055em;color:#fff}
 .brand-word span{color:#e31825}
-.brand-tagline{display:block;text-align:center;letter-spacing:clamp(2px,.45vw,5px);font-size:clamp(9px,1vw,12px);font-weight:800;color:#bdbdbd;margin:8px auto 14px;max-width:100%;white-space:normal}
-.auth-title{font-family:Manrope,sans-serif;font-size:clamp(27px,3.2vw,40px);font-weight:800;line-height:1.08;color:#fff;margin:8px 0 7px;text-align:center;overflow-wrap:anywhere}
-.auth-sub{color:#c5c5c5;font-size:clamp(12px,1.1vw,14px);line-height:1.4;margin:0 auto 12px;max-width:760px;text-align:center;overflow-wrap:anywhere}
-.auth-rule{height:4px;width:56px;background:#e31825;border-radius:8px;margin:10px auto 0}
-.auth-panel{max-width:650px;margin:0 auto}\n.auth-panel [data-testid="stForm"]{padding:16px!important}\n.auth-panel [data-testid="stWidgetLabel"]{margin-bottom:3px}\n.auth-panel .stTextInput{margin-bottom:8px}\n.auth-panel [data-testid="stFormSubmitButton"] button{margin-top:4px}
+.brand-tagline{display:block;text-align:center;letter-spacing:clamp(2px,.45vw,5px);font-size:clamp(9px,1vw,12px);font-weight:800;color:#bdbdbd;margin:8px auto 18px}
+.auth-title{font-family:Manrope,sans-serif;font-size:clamp(30px,3.5vw,44px);font-weight:800;line-height:1.1;color:#fff;margin:12px 0 9px;text-align:center}
+.auth-sub{color:#c5c5c5;font-size:clamp(13px,1.2vw,16px);line-height:1.5;margin:0 auto 12px;max-width:820px;text-align:center}
+.auth-rule{height:4px;width:56px;background:#e31825;border-radius:8px;margin:14px auto 0}
 @media(max-width:700px){
  .block-container{padding:.65rem 12px .5rem!important}
- .auth-wrap{padding:22px 14px 18px;border-radius:17px}
- .brand-lockup{gap:10px}.brand-symbol{width:48px;height:48px;font-size:36px;border-radius:13px;letter-spacing:0;padding:0}
- .brand-word{font-size:clamp(25px,7vw,36px);letter-spacing:-.06em}
+ .auth-wrap{padding:24px 14px 20px;border-radius:17px}
+ .brand-lockup{gap:10px}.brand-symbol{width:56px}
+ .brand-word{font-size:clamp(26px,7vw,38px);letter-spacing:-.06em}
  .brand-tagline{letter-spacing:2px;font-size:9px;margin:8px auto 14px}
- .auth-title{font-size:clamp(25px,7vw,34px);margin:7px 0}.auth-sub{font-size:12px;margin-bottom:10px}
+ .auth-title{font-size:clamp(27px,7vw,36px);margin:8px 0}.auth-sub{font-size:12px}
+ div[data-testid="stForm"]{padding:20px!important;min-height:0}
 }
 footer{visibility:hidden}
 </style>
@@ -198,7 +197,17 @@ with SessionLocal() as db:
         st.markdown("""
         <section class="auth-wrap">
           <div class="brand-lockup">
-            <div class="brand-symbol" aria-label="SkillSwap logo">S</div>
+            <svg class="brand-symbol" viewBox="0 0 120 92" role="img" aria-label="Two students exchanging knowledge">
+              <defs><linearGradient id="swapRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3945"/><stop offset="1" stop-color="#c90016"/></linearGradient></defs>
+              <circle cx="27" cy="25" r="13" fill="#fff"/>
+              <path d="M7 75c1-22 8-34 20-34s20 12 21 34" fill="#fff"/>
+              <circle cx="93" cy="25" r="13" fill="url(#swapRed)"/>
+              <path d="M72 75c1-22 9-34 21-34s19 12 20 34" fill="url(#swapRed)"/>
+              <path d="M39 49c10-11 22-14 35-9" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+              <path d="m67 31 10 9-12 5" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M81 62c-10 11-22 14-35 9" fill="none" stroke="#e31825" stroke-width="6" stroke-linecap="round"/>
+              <path d="m53 80-10-9 12-5" fill="none" stroke="#e31825" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
             <div class="brand-word">Skill<span>Swap</span></div>
           </div>
           <div class="brand-tagline">TEACH. LEARN. EXCHANGE.</div>
@@ -207,9 +216,7 @@ with SessionLocal() as db:
           <div class="auth-rule"></div>
         </section>
         """,unsafe_allow_html=True)
-        left,center,right=st.columns([1,2,1],gap="large")
-        with center:
-            signin,signup,google=st.tabs(["Sign in","Create account","Google"])
+        signin,signup,google=st.tabs(["Sign in","Create account","Google"])
             with signin:
                 st.markdown("### Welcome back")
                 st.caption("Sign in to continue your learning journey.")
