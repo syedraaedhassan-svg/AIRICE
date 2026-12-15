@@ -290,7 +290,7 @@ h1,h2,h3{font-family:'Manrope',sans-serif;letter-spacing:-.035em}
 .small-muted{color:#aaa;font-size:13px}
 /* Final visual cleanup: remove stray hero artwork and excess top gutter */
 [data-testid="stSidebar"]>div:first-child{padding-top:0!important}
-[data-testid="stSidebarHeader"]{height:0!important;min-height:0!important;padding:0!important;display:none!important}
+[data-testid="stSidebarHeader"]{height:1.75rem!important;min-height:1.75rem!important;padding:0!important;display:flex!important;background:transparent!important}
 [data-testid="stSidebar"] [data-testid="stVerticalBlock"]{gap:.55rem}
 .hero{border:0!important;border-left:4px solid #e31825!important;border-radius:18px!important;box-shadow:0 18px 50px #0007!important;background:linear-gradient(112deg,#1b1011 0%,#111 55%,#0b0b0b 100%)!important}
 .hero:after{display:none!important;content:none!important}
