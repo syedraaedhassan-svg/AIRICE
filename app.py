@@ -314,6 +314,7 @@ def assistant_recommendations(db, current, students, query):
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap');
 :root{color-scheme:dark;--red:#e31825;--bg:#080808;--surface:#141414;--line:#303030}
 html,body,[class*="css"]{font-family:'DM Sans',sans-serif}
 .stApp,[data-testid="stAppViewContainer"]{background:radial-gradient(ellipse at 50% -20%,#241012 0%,#090909 46%,#070707 100%)!important;color:#fff!important}
@@ -494,7 +495,6 @@ footer{visibility:hidden}
 .sidebar-tag{font-family:'DM Sans',sans-serif!important;font-size:8px!important;letter-spacing:1.7px!important;font-weight:800!important;color:#9297a3!important;margin-top:8px!important}
 
 /* Friendly, rounded PeerRelay display typography */
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap');
 .sidebar-word{font-family:'Fredoka','Nunito Sans',sans-serif!important;font-size:29px!important;font-weight:700!important;letter-spacing:-1.15px!important}
 .sidebar-word span{color:#ed2632!important}
 h1,h2,h3,[data-testid="stMetricValue"]{font-family:'Fredoka','Nunito Sans',sans-serif!important;letter-spacing:-.035em}
