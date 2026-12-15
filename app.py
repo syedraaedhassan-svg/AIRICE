@@ -147,72 +147,9 @@ def setup_database_v2():
 
     # Create every table registered in this version of the application.
     Base.metadata.create_all(engine)
-    # Ensure this table exists even on databases created by an older deployment.
-    SkillVerification.__table__.create(bind=engine, checkfirst=True)
-
-    # Explicit PostgreSQL-safe, additive table bootstrap. This also repairs databases
-    # where an earlier deployment created the original tables but skipped newer ones.
+    # Base.metadata.create_all creates every missing model table, including newer features.
+    # Keep only the additive migration for columns introduced after older deployments.
     with engine.begin() as connection:
-        connection.execute(text("""
-            CREATE TABLE IF NOT EXISTS notifications (
-                id SERIAL PRIMARY KEY,
-                recipient_id INTEGER NOT NULL REFERENCES students(id),
-                title VARCHAR(140) NOT NULL,
-                body TEXT NOT NULL DEFAULT '',
-                is_read BOOLEAN NOT NULL DEFAULT FALSE,
-                created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
-            )
-        """))
-        connection.execute(text("""
-            CREATE TABLE IF NOT EXISTS saved_students (
-                id SERIAL PRIMARY KEY,
-                student_id INTEGER NOT NULL REFERENCES students(id),
-                saved_student_id INTEGER NOT NULL REFERENCES students(id),
-                created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-                CONSTRAINT uq_saved_student_pair UNIQUE (student_id, saved_student_id)
-            )
-        """))
-        connection.execute(text("""
-            CREATE TABLE IF NOT EXISTS messages (
-                id SERIAL PRIMARY KEY,
-                exchange_id INTEGER NOT NULL REFERENCES exchanges(id),
-                sender_id INTEGER NOT NULL REFERENCES students(id),
-                receiver_id INTEGER NOT NULL REFERENCES students(id),
-                body TEXT NOT NULL,
-                created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
-            )
-        """))
-        connection.execute(text("""
-            CREATE TABLE IF NOT EXISTS session_plans (
-                id SERIAL PRIMARY KEY,
-                exchange_id INTEGER NOT NULL REFERENCES exchanges(id),
-                proposer_id INTEGER NOT NULL REFERENCES students(id),
-                scheduled_for TIMESTAMP WITHOUT TIME ZONE NOT NULL,
-                mode VARCHAR(30) NOT NULL DEFAULT 'Online',
-                location VARCHAR(220) NOT NULL DEFAULT '',
-                notes TEXT NOT NULL DEFAULT '',
-                status VARCHAR(20) NOT NULL DEFAULT 'Proposed'
-            )
-        """))
-        connection.execute(text("""
-            CREATE TABLE IF NOT EXISTS reviews (
-                id SERIAL PRIMARY KEY,
-                exchange_id INTEGER NOT NULL REFERENCES exchanges(id),
-                reviewer_id INTEGER NOT NULL REFERENCES students(id),
-                reviewee_id INTEGER NOT NULL REFERENCES students(id),
-                rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
-                comment TEXT NOT NULL DEFAULT '',
-                created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-                CONSTRAINT uq_review_per_exchange UNIQUE (exchange_id, reviewer_id)
-            )
-        """))
-        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_notifications_recipient_id ON notifications (recipient_id)"))
-        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_saved_students_student_id ON saved_students (student_id)"))
-        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_messages_exchange_id ON messages (exchange_id)"))
-        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_session_plans_exchange_id ON session_plans (exchange_id)"))
-        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_reviews_reviewee_id ON reviews (reviewee_id)"))
-
-        # Additive migration for older student tables.
         existing_columns = {column["name"] for column in inspect(engine).get_columns("students")}
         required_student_columns = {
             "university": "VARCHAR(180) NOT NULL DEFAULT ''",
@@ -637,15 +574,7 @@ def check_password(password, stored):
         return False
 
 with SessionLocal() as db:
-    # Add the password column to an existing local demo database if needed.
-    try:
-        from sqlalchemy import inspect, text as sql_text
-        columns=[c["name"] for c in inspect(db.get_bind()).get_columns("students")]
-        if "password_hash" not in columns:
-            db.execute(sql_text("ALTER TABLE students ADD COLUMN password_hash VARCHAR(255)"))
-            db.commit()
-    except Exception:
-        db.rollback()
+    # Schema migration runs once through cached setup_database_v2(), not on every rerun.
 
     # Do not access st.user until an [auth] configuration exists.
     google_logged_in=False
@@ -731,7 +660,7 @@ with SessionLocal() as db:
                 except Exception: st.warning("Google sign-in will activate after the OAuth settings are added to Streamlit Secrets.")
         st.stop()
 
-    current=db.get(Student,st.session_state.get("student_id"))
+    current=db.query(Student).options(selectinload(Student.skills)).filter(Student.id==st.session_state.get("student_id")).first()
     if not current:
         st.session_state.authenticated=False; st.rerun()
 
