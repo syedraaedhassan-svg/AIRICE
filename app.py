@@ -813,7 +813,10 @@ with SessionLocal() as db:
         if st.button("✦",key="ai_float_button",type="primary",help="Open PeerRelay AI Match Assistant"):
             st.session_state.ai_panel_open=not st.session_state.ai_panel_open
             st.rerun()
-    students=load_students(db)
+    # Avoid querying the entire student directory on pages that do not need it.
+    assistant_query_saved=st.session_state.get("ai_match_query","").strip()
+    needs_student_directory = page in ("Discover skills","Smart matches") or (st.session_state.get("ai_panel_open",False) and bool(assistant_query_saved))
+    students=load_students(db) if needs_student_directory else []
 
     if st.session_state.get("ai_panel_open",False):
         with st.container(key="ai_side_panel"):
