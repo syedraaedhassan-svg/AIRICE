@@ -272,7 +272,7 @@ def assistant_recommendations(db, current, students, query):
 
 # Visual system — polished black / white / red PeerRelay identity
 st.markdown("""
-<style<style>
+<style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
 :root{color-scheme:dark;--red:#e31825;--bg:#080808;--surface:#141414;--line:#303030}
 html,body,[class*="css"]{font-family:'DM Sans',sans-serif}
