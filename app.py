@@ -118,18 +118,55 @@ input::placeholder,textarea::placeholder{color:#aaa!important}
 [data-baseweb="tab-list"]{background:#111;border-bottom:1px solid #333}
 [data-baseweb="tab"]{color:#fff!important}
 [data-baseweb="tab"][aria-selected="true"]{border-bottom-color:#d71920!important;color:#fff!important}
-.auth-wrap{max-width:650px;margin:3vh auto 1rem;background:#111;border:1px solid #333;border-radius:22px;padding:32px;box-shadow:0 18px 55px #0009}
-.auth-mark{display:inline-block;background:#d71920;color:white;font-weight:900;font-size:13px;letter-spacing:2px;padding:8px 11px;border-radius:7px}
-.brand-lockup{display:flex;align-items:center;justify-content:center;gap:14px;margin:2px auto 5px}
-.brand-symbol{width:76px;height:62px;filter:drop-shadow(0 0 12px #d7192070)}
-.brand-word{font-family:Manrope,sans-serif;font-size:42px;font-weight:800;letter-spacing:-2px;color:#fff}
+/* Full-width responsive login hero; keep logo, wordmark and tagline on separate lines */
+.auth-wrap{
+  width:100%;max-width:none;box-sizing:border-box;min-height:330px;
+  margin:0 auto 1.5rem;padding:42px clamp(18px,4vw,64px) 36px;
+  background:#111;border:1px solid #333;border-radius:22px;
+  box-shadow:0 18px 55px #0009;overflow:hidden;text-align:center;
+}
+.brand-lockup{
+  display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;
+  justify-content:center;gap:clamp(10px,2vw,22px);
+  width:100%;max-width:760px;margin:0 auto 8px;
+}
+.brand-symbol{
+  display:block;flex:0 0 auto;width:clamp(54px,7vw,92px);
+  height:auto;max-height:78px;filter:drop-shadow(0 0 12px #d7192070);
+}
+.brand-word{
+  display:block;white-space:nowrap;font-family:Manrope,sans-serif;
+  font-size:clamp(28px,4.2vw,52px);line-height:1.05;
+  font-weight:800;letter-spacing:-.055em;color:#fff;
+}
 .brand-word span{color:#e31825}
-.brand-tagline{text-align:center;letter-spacing:4px;font-size:10px;font-weight:800;color:#bbb;margin:0 0 25px}
-.auth-title{text-align:center}
-.auth-sub{text-align:center}
-.auth-rule{margin:18px auto 0}
-.auth-title{font-family:Manrope,sans-serif;font-size:38px;font-weight:800;line-height:1.1;color:#fff;margin:18px 0 8px}
-.auth-sub{color:#ccc;font-size:15px;margin-bottom:22px}.auth-rule{height:4px;width:56px;background:#d71920;border-radius:8px;margin:14px 0 20px}
+.brand-tagline{
+  display:block;text-align:center;letter-spacing:clamp(2px,.45vw,5px);
+  font-size:clamp(9px,1vw,12px);font-weight:800;color:#bbb;
+  margin:12px auto 26px;max-width:100%;white-space:normal;
+}
+.auth-title{
+  font-family:Manrope,sans-serif;font-size:clamp(29px,3.6vw,46px);
+  font-weight:800;line-height:1.12;color:#fff;margin:16px 0 10px;
+  text-align:center;overflow-wrap:anywhere;
+}
+.auth-sub{
+  color:#ccc;font-size:clamp(13px,1.25vw,16px);
+  line-height:1.55;margin:0 auto 22px;max-width:760px;
+  text-align:center;overflow-wrap:anywhere;
+}
+.auth-rule{height:4px;width:56px;background:#d71920;border-radius:8px;margin:18px auto 0}
+@media(max-width:640px){
+  .block-container{padding-left:12px!important;padding-right:12px!important}
+  .auth-wrap{min-height:0;padding:28px 14px 24px;border-radius:16px}
+  .brand-lockup{gap:9px}
+  .brand-symbol{width:52px;max-height:52px}
+  .brand-word{font-size:clamp(25px,7vw,36px);letter-spacing:-.06em}
+  .brand-tagline{letter-spacing:2px;font-size:9px;margin:9px auto 20px}
+  .auth-title{font-size:clamp(27px,7vw,36px)}
+  .auth-sub{font-size:13px}
+}
+
 footer{visibility:hidden}
 </style>
 """, unsafe_allow_html=True)
