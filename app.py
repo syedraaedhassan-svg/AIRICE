@@ -239,7 +239,11 @@ with SessionLocal() as db:
         st.markdown("---")
         if st.button("Sign out",use_container_width=True):
             st.session_state.authenticated=False; st.session_state.student_id=None
-            try:\n                if st.user.is_logged_in: st.logout()\n            except (KeyError, AttributeError, RuntimeError):\n                pass
+            try:
+                if st.user.is_logged_in:
+                    st.logout()
+            except (KeyError, AttributeError, RuntimeError):
+                pass
             st.rerun()
         st.caption("AIRICE '26 · Vibe Coding Challenge")
     students=load_students(db)
