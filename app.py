@@ -120,6 +120,14 @@ input::placeholder,textarea::placeholder{color:#aaa!important}
 [data-baseweb="tab"][aria-selected="true"]{border-bottom-color:#d71920!important;color:#fff!important}
 .auth-wrap{max-width:650px;margin:3vh auto 1rem;background:#111;border:1px solid #333;border-radius:22px;padding:32px;box-shadow:0 18px 55px #0009}
 .auth-mark{display:inline-block;background:#d71920;color:white;font-weight:900;font-size:13px;letter-spacing:2px;padding:8px 11px;border-radius:7px}
+.brand-lockup{display:flex;align-items:center;justify-content:center;gap:14px;margin:2px auto 5px}
+.brand-symbol{width:76px;height:62px;filter:drop-shadow(0 0 12px #d7192070)}
+.brand-word{font-family:Manrope,sans-serif;font-size:42px;font-weight:800;letter-spacing:-2px;color:#fff}
+.brand-word span{color:#e31825}
+.brand-tagline{text-align:center;letter-spacing:4px;font-size:10px;font-weight:800;color:#bbb;margin:0 0 25px}
+.auth-title{text-align:center}
+.auth-sub{text-align:center}
+.auth-rule{margin:18px auto 0}
 .auth-title{font-family:Manrope,sans-serif;font-size:38px;font-weight:800;line-height:1.1;color:#fff;margin:18px 0 8px}
 .auth-sub{color:#ccc;font-size:15px;margin-bottom:22px}.auth-rule{height:4px;width:56px;background:#d71920;border-radius:8px;margin:14px 0 20px}
 footer{visibility:hidden}
@@ -175,7 +183,21 @@ with SessionLocal() as db:
             st.session_state.authenticated=True
 
     if not st.session_state.get("authenticated"):
-        st.markdown('<div class="auth-wrap"><span class="auth-mark">SKILLSWAP</span><div class="auth-title">Skills are better<br>when shared.</div><div class="auth-sub">A student-powered community to teach, learn and grow together. No money. Just skills.</div><div class="auth-rule"></div></div>',unsafe_allow_html=True)
+        st.markdown("""
+        <div class="auth-wrap">
+          <div class="brand-lockup">
+            <svg class="brand-symbol" viewBox="0 0 112 86" role="img" aria-label="SkillSwap S logo">
+              <path d="M91 8H43C19 8 7 20 7 38c0 15 11 23 29 23h34c7 0 10 3 10 7s-4 8-11 8H12l9-17h34c-4-2-8-5-8-10 0-4 4-8 11-8h18c7 0 10-3 10-7s-3-7-10-7H22L31 8h60z" fill="#ffffff"/>
+              <path d="M102 28 92 47H59c-7 0-11 3-11 8s4 8 11 8h35c12 0 18 6 18 15 0 12-10 20-25 20H10l10-18h62c5 0 8-2 8-5s-3-5-8-5H49c-16 0-26-8-26-21 0-16 12-27 33-27h46z" fill="#e31825" transform="translate(0,-12)"/>
+            </svg>
+            <div class="brand-word">Skill<span>Swap</span></div>
+          </div>
+          <div class="brand-tagline">TEACH. LEARN. EXCHANGE.</div>
+          <div class="auth-title">Skills are better<br>when shared.</div>
+          <div class="auth-sub">A student-powered community to teach, learn and grow together. No money. Just skills.</div>
+          <div class="auth-rule"></div>
+        </div>
+        """,unsafe_allow_html=True)
         signin,signup,google=st.tabs(["Sign in","Create account","Google"])
         with signin:
             st.markdown("### Welcome back")
