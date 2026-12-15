@@ -91,85 +91,60 @@ def compatible_pairs(students, current_id=None):
                 pairs.append((person, offered, wanted))
     return pairs
 
-# Visual system — black canvas, white typography, red actions
+# Visual system — premium monochrome interface with sharp red accents
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
-:root{color-scheme:dark;--ink:#fff;--muted:#bdbdbd;--line:#303030;--red:#d71920}
+:root{color-scheme:dark;--red:#e31825;--red2:#ff3944;--bg:#080808;--surface:#121212;--surface2:#1a1a1a;--line:#303030;--muted:#aaa}
 html,body,[class*="css"]{font-family:'DM Sans',sans-serif}
-.stApp,[data-testid="stAppViewContainer"],[data-testid="stHeader"]{background:#080808!important;color:#fff!important}
-.block-container{padding-top:2rem;max-width:1240px}
-h1,h2,h3,h4,p,label,span,li,[data-testid="stMarkdownContainer"]{color:#fff}
-.hero{padding:30px;border-radius:18px;background:#151515;color:white;margin-bottom:22px;border:1px solid #303030;border-left:7px solid #d71920}
-.hero h1{color:white;font-size:36px;margin:0 0 6px}.hero p{color:#eee;margin:0;font-size:15px}
-.eyebrow{letter-spacing:2px;text-transform:uppercase;font-size:11px;font-weight:800;color:#ff555b}
-.panel,.metric{background:#151515;border:1px solid #303030;border-radius:16px;padding:20px;box-shadow:0 8px 24px #0008;margin-bottom:14px}
-.metric .num{font-size:29px;font-weight:800;color:#ff4249;font-family:Manrope}.metric .lbl{font-size:12px;color:#ccc;font-weight:700;text-transform:uppercase;letter-spacing:1px}
-.pill{display:inline-block;background:#351114;color:#fff;border:1px solid #852027;border-radius:99px;padding:5px 10px;font-size:12px;font-weight:700;margin:3px 4px 3px 0}
-.small-muted{color:#bbb;font-size:13px}
-.stButton>button{border-radius:10px;font-weight:700;border:1px solid #555;min-height:42px;color:#fff;background:#202020}
-.stButton>button[kind="primary"]{background:#d71920;border-color:#d71920;color:white}
-[data-testid="stSidebar"]{background:#111!important;border-right:1px solid #303030}
-[data-testid="stSidebar"] *{color:#fff!important}
-div[data-testid="stForm"],[data-testid="stForm"]{background:#111!important;border:1px solid #303030!important;border-radius:16px;padding:20px}
-.stTextInput input,.stTextArea textarea,.stSelectbox div[data-baseweb="select"],[data-baseweb="input"] input{border-radius:9px;background:#242424!important;color:#fff!important;border:1px solid #555!important}
-.stTextInput label,.stTextArea label,.stSelectbox label,[data-testid="stWidgetLabel"] p{color:#fff!important}
-input::placeholder,textarea::placeholder{color:#aaa!important}
-[data-baseweb="tab-list"]{background:#111;border-bottom:1px solid #333}
-[data-baseweb="tab"]{color:#fff!important}
-[data-baseweb="tab"][aria-selected="true"]{border-bottom-color:#d71920!important;color:#fff!important}
-/* Full-width responsive login hero; keep logo, wordmark and tagline on separate lines */
-.auth-wrap{
-  width:100%;max-width:none;box-sizing:border-box;min-height:330px;
-  margin:0 auto 1.5rem;padding:42px clamp(18px,4vw,64px) 36px;
-  background:#111;border:1px solid #333;border-radius:22px;
-  box-shadow:0 18px 55px #0009;overflow:hidden;text-align:center;
-}
-.brand-lockup{
-  display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;
-  justify-content:center;gap:clamp(10px,2vw,22px);
-  width:100%;max-width:760px;margin:0 auto 8px;
-}
-.brand-symbol{
-  display:block;flex:0 0 auto;width:clamp(54px,7vw,92px);
-  height:auto;max-height:78px;filter:drop-shadow(0 0 12px #d7192070);
-}
-.brand-word{
-  display:block;white-space:nowrap;font-family:Manrope,sans-serif;
-  font-size:clamp(28px,4.2vw,52px);line-height:1.05;
-  font-weight:800;letter-spacing:-.055em;color:#fff;
-}
+.stApp,[data-testid="stAppViewContainer"]{background:radial-gradient(ellipse at 50% -20%,#241012 0%,#090909 46%,#070707 100%)!important;color:#fff!important}
+[data-testid="stHeader"]{background:transparent!important}
+.block-container{padding:3.25rem clamp(16px,3.2vw,54px) 3rem!important;max-width:1500px!important}
+h1,h2,h3,h4,p,label,li,[data-testid="stMarkdownContainer"]{color:#f7f7f7}
+h1,h2,h3{font-family:'Manrope',sans-serif;letter-spacing:-.035em}
+.hero{padding:30px 34px;border-radius:20px;background:linear-gradient(115deg,#151515,#101010);color:white;margin-bottom:24px;border:1px solid #303030;border-left:5px solid var(--red);box-shadow:0 14px 38px #0008}
+.hero h1{color:white;font-size:36px;margin:0 0 6px}.hero p{color:#c9c9c9;margin:0;font-size:15px}
+.eyebrow{letter-spacing:2px;text-transform:uppercase;font-size:11px;font-weight:800;color:#ff626a}
+.panel,.metric{background:linear-gradient(145deg,#171717,#101010);border:1px solid #303030;border-radius:18px;padding:22px;box-shadow:0 12px 30px #0005;margin-bottom:16px}
+.metric .num{font-size:30px;font-weight:800;color:#ff414b;font-family:Manrope}.metric .lbl{font-size:11px;color:#aaa;font-weight:700;text-transform:uppercase;letter-spacing:1.2px}
+.pill{display:inline-block;background:#351114;color:#fff;border:1px solid #76252a;border-radius:99px;padding:6px 11px;font-size:12px;font-weight:700;margin:3px 4px 3px 0}
+.small-muted{color:#aaa;font-size:13px}
+.stButton>button{border-radius:11px!important;font-weight:700!important;border:1px solid #414141!important;min-height:44px;color:#fff!important;background:#202020!important;transition:all .18s ease}
+.stButton>button:hover{border-color:var(--red)!important;color:#fff!important;transform:translateY(-1px)}
+.stButton>button[kind="primary"]{background:linear-gradient(110deg,#c9101b,#ed2530)!important;border-color:#ed2530!important;color:white!important;box-shadow:0 6px 18px #d7192033}
+[data-testid="stSidebar"]{background:#101010!important;border-right:1px solid #292929}
+[data-testid="stSidebar"] *{color:#eee!important}
+div[data-testid="stForm"],[data-testid="stForm"]{background:linear-gradient(145deg,#151515,#101010)!important;border:1px solid #303030!important;border-radius:17px!important;padding:22px!important}
+.stTextInput input,.stTextArea textarea,.stSelectbox div[data-baseweb="select"],[data-baseweb="input"] input{border-radius:10px!important;background:#222!important;color:#fff!important;border:1px solid #454545!important;min-height:44px}
+.stTextInput input:focus,.stTextArea textarea:focus{border-color:#e31825!important;box-shadow:0 0 0 1px #e31825!important}
+.stTextInput label,.stTextArea label,.stSelectbox label,[data-testid="stWidgetLabel"] p{color:#eee!important;font-weight:600}
+input::placeholder,textarea::placeholder{color:#999!important}
+[data-baseweb="tab-list"]{background:#111!important;border-bottom:1px solid #333!important;gap:12px}
+[data-baseweb="tab"]{color:#ddd!important;font-weight:700!important}
+[data-baseweb="tab"][aria-selected="true"]{border-bottom:3px solid var(--red)!important;color:#fff!important}
+[data-testid="stDataFrame"],[data-testid="stTable"]{background:#141414;border-radius:14px}
+.auth-wrap{width:100%;max-width:none;box-sizing:border-box;margin:0 auto 24px;padding:48px clamp(18px,4vw,64px) 40px;background:linear-gradient(135deg,#141414 0%,#0d0d0d 65%,#170b0c 100%);border:1px solid #383838;border-radius:24px;box-shadow:0 22px 70px #000b;text-align:center;position:relative}
+.auth-wrap:before{content:"";display:block;position:absolute;left:0;top:0;width:100%;height:3px;background:linear-gradient(90deg,transparent,#e31825 28%,#e31825 72%,transparent);border-radius:24px 24px 0 0}
+.brand-lockup{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:center;gap:clamp(10px,2vw,22px);width:100%;max-width:760px;margin:0 auto 8px}
+.brand-symbol{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:clamp(54px,6vw,78px);height:clamp(54px,6vw,78px);border-radius:18px;background:linear-gradient(145deg,#fa303a,#b90814);color:#fff;font-family:Manrope,sans-serif;font-size:54px;font-weight:800;font-style:italic;line-height:1;letter-spacing:-8px;padding:0 8px 5px 0;box-shadow:0 8px 26px #e318253d,inset 0 1px 0 #ffffff55}
+.brand-word{display:block;white-space:nowrap;font-family:Manrope,sans-serif;font-size:clamp(30px,4.2vw,54px);line-height:1.05;font-weight:800;letter-spacing:-.055em;color:#fff}
 .brand-word span{color:#e31825}
-.brand-tagline{
-  display:block;text-align:center;letter-spacing:clamp(2px,.45vw,5px);
-  font-size:clamp(9px,1vw,12px);font-weight:800;color:#bbb;
-  margin:12px auto 26px;max-width:100%;white-space:normal;
+.brand-tagline{display:block;text-align:center;letter-spacing:clamp(2px,.45vw,5px);font-size:clamp(9px,1vw,12px);font-weight:800;color:#bdbdbd;margin:13px auto 28px;max-width:100%;white-space:normal}
+.auth-title{font-family:Manrope,sans-serif;font-size:clamp(29px,3.6vw,46px);font-weight:800;line-height:1.12;color:#fff;margin:16px 0 10px;text-align:center;overflow-wrap:anywhere}
+.auth-sub{color:#c5c5c5;font-size:clamp(13px,1.25vw,16px);line-height:1.55;margin:0 auto 22px;max-width:760px;text-align:center;overflow-wrap:anywhere}
+.auth-rule{height:4px;width:56px;background:#e31825;border-radius:8px;margin:18px auto 0}
+.auth-panel{max-width:650px;margin:0 auto}
+@media(max-width:700px){
+ .block-container{padding:1.5rem 12px 2rem!important}
+ .auth-wrap{padding:32px 16px 28px;border-radius:17px}
+ .brand-lockup{gap:10px}.brand-symbol{width:48px;height:48px;font-size:38px;border-radius:13px;letter-spacing:-6px}
+ .brand-word{font-size:clamp(25px,7vw,36px);letter-spacing:-.06em}
+ .brand-tagline{letter-spacing:2px;font-size:9px;margin:10px auto 20px}
+ .auth-title{font-size:clamp(27px,7vw,36px)}.auth-sub{font-size:13px}
 }
-.auth-title{
-  font-family:Manrope,sans-serif;font-size:clamp(29px,3.6vw,46px);
-  font-weight:800;line-height:1.12;color:#fff;margin:16px 0 10px;
-  text-align:center;overflow-wrap:anywhere;
-}
-.auth-sub{
-  color:#ccc;font-size:clamp(13px,1.25vw,16px);
-  line-height:1.55;margin:0 auto 22px;max-width:760px;
-  text-align:center;overflow-wrap:anywhere;
-}
-.auth-rule{height:4px;width:56px;background:#d71920;border-radius:8px;margin:18px auto 0}
-@media(max-width:640px){
-  .block-container{padding-left:12px!important;padding-right:12px!important}
-  .auth-wrap{min-height:0;padding:28px 14px 24px;border-radius:16px}
-  .brand-lockup{gap:9px}
-  .brand-symbol{width:52px;max-height:52px}
-  .brand-word{font-size:clamp(25px,7vw,36px);letter-spacing:-.06em}
-  .brand-tagline{letter-spacing:2px;font-size:9px;margin:9px auto 20px}
-  .auth-title{font-size:clamp(27px,7vw,36px)}
-  .auth-sub{font-size:13px}
-}
-
 footer{visibility:hidden}
 </style>
-""", unsafe_allow_html=True)
+""",unsafe_allow_html=True)
 
 def make_password_hash(password):
     salt=secrets.token_bytes(16)
@@ -221,58 +196,59 @@ with SessionLocal() as db:
 
     if not st.session_state.get("authenticated"):
         st.markdown("""
-        <div class="auth-wrap">
+        <section class="auth-wrap">
           <div class="brand-lockup">
-            <svg class="brand-symbol" viewBox="0 0 112 86" role="img" aria-label="SkillSwap S logo">
-              <path d="M91 8H43C19 8 7 20 7 38c0 15 11 23 29 23h34c7 0 10 3 10 7s-4 8-11 8H12l9-17h34c-4-2-8-5-8-10 0-4 4-8 11-8h18c7 0 10-3 10-7s-3-7-10-7H22L31 8h60z" fill="#ffffff"/>
-              <path d="M102 28 92 47H59c-7 0-11 3-11 8s4 8 11 8h35c12 0 18 6 18 15 0 12-10 20-25 20H10l10-18h62c5 0 8-2 8-5s-3-5-8-5H49c-16 0-26-8-26-21 0-16 12-27 33-27h46z" fill="#e31825" transform="translate(0,-12)"/>
-            </svg>
+            <div class="brand-symbol" aria-label="SkillSwap logo">S</div>
             <div class="brand-word">Skill<span>Swap</span></div>
           </div>
           <div class="brand-tagline">TEACH. LEARN. EXCHANGE.</div>
           <div class="auth-title">Skills are better<br>when shared.</div>
           <div class="auth-sub">A student-powered community to teach, learn and grow together. No money. Just skills.</div>
           <div class="auth-rule"></div>
-        </div>
+        </section>
         """,unsafe_allow_html=True)
-        signin,signup,google=st.tabs(["Sign in","Create account","Google"])
-        with signin:
-            st.markdown("### Welcome back")
-            with st.form("signin_form"):
-                email=st.text_input("Student email")
-                password=st.text_input("Password",type="password")
-                submit=st.form_submit_button("Sign in",type="primary",use_container_width=True)
-                if submit:
-                    person=db.query(Student).filter(Student.email==email.strip().lower()).first()
-                    if person and person.password_hash and check_password(password,person.password_hash):
-                        st.session_state.student_id=person.id; st.session_state.authenticated=True
-                        st.session_state.profile_setup=False; st.rerun()
-                    else: st.error("Email or password is incorrect.")
-        with signup:
-            st.markdown("### Join SkillSwap")
-            with st.form("signup_form"):
-                name=st.text_input("Full name")
-                email=st.text_input("Student email")
-                password=st.text_input("Create password",type="password")
-                confirm=st.text_input("Confirm password",type="password")
-                submit=st.form_submit_button("Create account",type="primary",use_container_width=True)
-                if submit:
-                    normalized=email.strip().lower()
-                    if not name.strip() or "@" not in normalized: st.error("Enter your name and a valid email.")
-                    elif len(password)<8: st.error("Use a password with at least 8 characters.")
-                    elif password!=confirm: st.error("The passwords do not match.")
-                    elif db.query(Student).filter(Student.email==normalized).first(): st.error("An account with this email already exists. Sign in instead.")
-                    else:
-                        person=Student(name=name.strip(),email=normalized,password_hash=make_password_hash(password))
-                        db.add(person); db.commit()
-                        st.session_state.student_id=person.id; st.session_state.authenticated=True
-                        st.session_state.profile_setup=True; st.rerun()
-        with google:
-            st.markdown("### Continue with Google")
-            st.write("Use your Google account to sign in securely.")
-            if st.button("Continue with Google",type="primary",use_container_width=True):
-                try: st.login()
-                except Exception: st.warning("Google sign-in will activate after the OAuth settings are added to Streamlit Secrets.")
+        left,center,right=st.columns([1,2,1],gap="large")
+        with center:
+            signin,signup,google=st.tabs(["Sign in","Create account","Google"])
+            with signin:
+                st.markdown("### Welcome back")
+                st.caption("Sign in to continue your learning journey.")
+                with st.form("signin_form"):
+                    email=st.text_input("Student email",placeholder="you@university.edu")
+                    password=st.text_input("Password",type="password",placeholder="Enter your password")
+                    submit=st.form_submit_button("Sign in",type="primary",use_container_width=True)
+                    if submit:
+                        person=db.query(Student).filter(Student.email==email.strip().lower()).first()
+                        if person and person.password_hash and check_password(password,person.password_hash):
+                            st.session_state.student_id=person.id; st.session_state.authenticated=True
+                            st.session_state.profile_setup=False; st.rerun()
+                        else: st.error("Email or password is incorrect.")
+            with signup:
+                st.markdown("### Create your account")
+                st.caption("Join the community and start exchanging skills.")
+                with st.form("signup_form"):
+                    name=st.text_input("Full name",placeholder="Your name")
+                    email=st.text_input("Student email",placeholder="you@university.edu")
+                    password=st.text_input("Create password",type="password",placeholder="At least 8 characters")
+                    confirm=st.text_input("Confirm password",type="password")
+                    submit=st.form_submit_button("Create account",type="primary",use_container_width=True)
+                    if submit:
+                        normalized=email.strip().lower()
+                        if not name.strip() or "@" not in normalized: st.error("Enter your name and a valid email.")
+                        elif len(password)<8: st.error("Use a password with at least 8 characters.")
+                        elif password!=confirm: st.error("The passwords do not match.")
+                        elif db.query(Student).filter(Student.email==normalized).first(): st.error("An account with this email already exists. Sign in instead.")
+                        else:
+                            person=Student(name=name.strip(),email=normalized,password_hash=make_password_hash(password))
+                            db.add(person); db.commit()
+                            st.session_state.student_id=person.id; st.session_state.authenticated=True
+                            st.session_state.profile_setup=True; st.rerun()
+            with google:
+                st.markdown("### Continue with Google")
+                st.caption("Securely sign in with your Google account.")
+                if st.button("Continue with Google",type="primary",use_container_width=True):
+                    try: st.login()
+                    except Exception: st.warning("Google sign-in will activate after the OAuth settings are added to Streamlit Secrets.")
         st.stop()
 
     current=db.get(Student,st.session_state.get("student_id"))
