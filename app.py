@@ -727,6 +727,14 @@ with SessionLocal() as db:
         st.stop()
 
 
+    secondary_pages=["Skill validation","Learning circles","Project showcase","Exchange requests","Messages","Schedule sessions","Saved students","Reviews","Notifications","My profile"]
+
+    def _sync_top_nav():
+        st.session_state.active_page=st.session_state.top_nav
+
+    def _sync_side_nav():
+        st.session_state.active_page=st.session_state.side_nav
+
     with st.sidebar:
         st.markdown("""
         <div class="sidebar-brand">
@@ -746,7 +754,6 @@ with SessionLocal() as db:
         unread_count=db.query(Notification).filter(Notification.recipient_id==current.id,Notification.is_read==False).count()
         st.caption(f"🔔 {unread_count} unread notification(s)")
         st.caption(f"Signed in as {current.name}")
-        secondary_pages=["Skill validation","Learning circles","Project showcase","Exchange requests","Messages","Schedule sessions","Saved students","Reviews","Notifications","My profile"]
         st.markdown('<div class="sidebar-section-label">YOUR WORKSPACE</div>',unsafe_allow_html=True)
         page_side=st.radio("MORE",secondary_pages,index=secondary_pages.index(st.session_state.get("active_page")) if st.session_state.get("active_page") in secondary_pages else 0,label_visibility="collapsed",key="side_nav",on_change=_sync_side_nav)
         st.markdown("---")
@@ -760,16 +767,6 @@ with SessionLocal() as db:
         st.caption("AIRICE '26 · Vibe Coding Challenge")
     top_pages=["Overview","Discover skills","Smart matches"]
     st.markdown('<div class="top-navigation-label">PEERRELAY / CAMPUS NETWORK</div>',unsafe_allow_html=True)
-    def _sync_top_nav():
-        st.session_state.active_page=st.session_state.top_nav
-        if "side_nav" in st.session_state and st.session_state.active_page in secondary_pages:
-            st.session_state.side_nav=st.session_state.active_page
-
-    def _sync_side_nav():
-        st.session_state.active_page=st.session_state.side_nav
-        if "top_nav" in st.session_state and st.session_state.active_page in top_pages:
-            st.session_state.top_nav=st.session_state.active_page
-
     page_top=st.radio("MAIN NAVIGATION",top_pages,index=top_pages.index(st.session_state.get("active_page")) if st.session_state.get("active_page") in top_pages else 0,horizontal=True,label_visibility="collapsed",key="top_nav",on_change=_sync_top_nav)
     page=st.session_state.get("active_page",page_top)
     if page not in top_pages and page not in secondary_pages and page!="AI Match Assistant":
