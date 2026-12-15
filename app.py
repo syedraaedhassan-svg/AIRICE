@@ -4,7 +4,7 @@ import streamlit as st
 from sqlalchemy import create_engine, String, Integer, DateTime, ForeignKey, Text, select, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
-st.set_page_config(page_title="SkillSwap | Student Skill Exchange", page_icon="🔁", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="PeerRelay | Student Skill Exchange", page_icon="🔁", layout="wide", initial_sidebar_state="expanded")
 
 class Base(DeclarativeBase):
     pass
@@ -270,9 +270,9 @@ def assistant_recommendations(db, current, students, query):
     results.sort(key=lambda x: x[0], reverse=True)
     return results[:8]
 
-# Visual system — polished black / white / red SkillSwap identity
+# Visual system — polished black / white / red PeerRelay identity
 st.markdown("""
-<style>
+<style<style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
 :root{color-scheme:dark;--red:#e31825;--bg:#080808;--surface:#141414;--line:#303030}
 html,body,[class*="css"]{font-family:'DM Sans',sans-serif}
@@ -302,7 +302,7 @@ h1,h2,h3{font-family:'Manrope',sans-serif;letter-spacing:-.035em}
 .ai-result{padding:18px 20px;border:1px solid #343434;border-radius:15px;background:linear-gradient(145deg,#191919,#101010);margin:10px 0}
 .ai-score{display:inline-block;border:1px solid #79232c;background:#351116;color:#ff8b91;padding:5px 10px;border-radius:99px;font-size:11px;font-weight:800}
 
-/* SkillSwap dashboard refinement */
+/* PeerRelay dashboard refinement */
 [data-testid="stSidebar"]>div:first-child{padding-top:1.35rem}
 .sidebar-brand{display:flex;align-items:center;gap:12px;padding:10px 4px 24px;margin-bottom:20px;border-bottom:1px solid #303030}
 .sidebar-brand svg{width:54px;height:48px;flex:0 0 54px;filter:drop-shadow(0 4px 12px #e3182538)}
@@ -376,6 +376,47 @@ input::placeholder,textarea::placeholder{color:#999!important}
  div[data-testid="stForm"]{padding:20px!important;min-height:0}
 }
 footer{visibility:hidden}
+
+/* PeerRelay cinematic visual system — final overrides */
+:root{--relay-red:#e31825;--relay-red-soft:#ff5964;--relay-bg:#080808;--relay-panel:#121212;--relay-line:#2b2b2b}
+.block-container{padding-top:1.15rem!important;max-width:1560px!important}
+[data-testid="stSidebar"]>div:first-child{padding-top:.25rem!important}
+[data-testid="stSidebarHeader"]{height:0!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important}
+.sidebar-brand{padding:12px 4px 20px!important;margin:0 0 16px!important;gap:12px!important}
+.sidebar-brand svg{width:58px!important;height:52px!important}
+.sidebar-word{font-size:24px!important;letter-spacing:-1px!important}
+.hero.hero-grid{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.65fr);align-items:center;gap:20px;min-height:310px;padding:44px 48px!important;margin:8px 0 30px!important;border:1px solid #343434!important;border-left:5px solid var(--relay-red)!important;border-radius:22px!important;background:radial-gradient(ellipse at 82% 48%,#351014 0%,#171011 24%,transparent 54%),linear-gradient(115deg,#171717 0%,#101010 62%,#0b0b0b 100%)!important;box-shadow:0 22px 70px #0009!important}
+.hero.hero-grid:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,transparent 60%,#e3182508);pointer-events:none}
+.hero.hero-grid:after{display:none!important;content:none!important}
+.hero-copy{position:relative;z-index:2}
+.hero-copy .eyebrow{font-size:10px!important;letter-spacing:3px!important;color:#ff6972!important;margin-bottom:15px}
+.hero-copy h1{font-family:'Manrope',sans-serif!important;font-size:clamp(48px,6vw,82px)!important;line-height:.98!important;letter-spacing:-.075em!important;margin:0 0 16px!important;max-width:none!important;color:#fff!important}
+.hero-copy h1 span{color:var(--relay-red)!important}
+.hero-copy p{font-size:clamp(15px,1.5vw,19px)!important;line-height:1.55!important;color:#c5c5c5!important;max-width:620px}
+.hero-tags{display:flex;flex-wrap:wrap;gap:9px;margin-top:26px}
+.hero-tags span{font-size:9px;letter-spacing:1.5px;font-weight:800;color:#eee;border:1px solid #393939;border-radius:999px;padding:8px 12px;background:#ffffff08}
+.hero-art{position:relative;height:225px;min-width:250px;display:flex;align-items:center;justify-content:center}
+.orbit{position:absolute;border:1px solid #e3182538;border-radius:50%;transform:rotate(-22deg)}
+.orbit-one{width:250px;height:130px}
+.orbit-two{width:190px;height:190px;border-color:#ffffff16}
+.relay-core{position:absolute;width:68px;height:68px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#f02b38,#a90c18);color:white;font-size:21px;font-weight:900;box-shadow:0 0 55px #e3182555;border:1px solid #ff7a82}
+.person{position:absolute;width:76px;height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.person b{width:27px;height:27px;border-radius:50%;background:#f5f5f5;display:block}
+.person i{width:55px;height:31px;border-radius:30px 30px 12px 12px;background:#eee;display:block}
+.person small{font-size:8px;letter-spacing:1.5px;font-weight:900;color:#fff}
+.person-a{left:5%;top:22%;transform:rotate(-12deg)}
+.person-a b,.person-a i{background:#f2f2f2}
+.person-b{right:5%;bottom:12%;transform:rotate(12deg)}
+.person-b b,.person-b i{background:#e31825}
+.relay-line{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-around;color:#ff6a73;font-size:30px;font-weight:900;opacity:.9}
+.ai-hero{position:relative;overflow:hidden;padding:34px 38px!important;border:1px solid #3a292b!important;border-left:5px solid var(--relay-red)!important;border-radius:20px!important;background:radial-gradient(ellipse at 90% 15%,#4a1119 0%,transparent 42%),linear-gradient(115deg,#191919,#0c0c0c)!important;box-shadow:0 18px 48px #0008!important}
+.ai-hero:after{content:"✳";position:absolute;right:7%;top:50%;transform:translateY(-50%);font-size:130px;color:#e318251c;pointer-events:none}
+.ai-hero h2{font-size:clamp(32px,4vw,48px)!important;letter-spacing:-.055em!important}
+.ai-result{border:1px solid #343434!important;border-radius:17px!important;background:linear-gradient(145deg,#181818,#101010)!important;box-shadow:0 12px 34px #0006!important}
+[data-testid="stMetric"]{background:linear-gradient(145deg,#191919,#101010);border:1px solid #303030;border-radius:17px;padding:18px 20px;box-shadow:0 10px 30px #0005}
+[data-testid="stMetricValue"]{color:#ff505b!important}
+[data-testid="stButton"] button[kind="primary"],button[kind="primary"]{background:linear-gradient(100deg,#e31825,#b90f1c)!important;border:1px solid #f14b55!important}
+@media(max-width:850px){.hero.hero-grid{grid-template-columns:1fr;min-height:unset;padding:30px 24px!important}.hero-art{height:160px;max-width:340px;width:100%;margin:0 auto}.hero-copy h1{font-size:clamp(42px,12vw,64px)!important}.ai-hero{padding:25px 22px!important}}
 </style>
 """,unsafe_allow_html=True)
 
@@ -499,7 +540,7 @@ with SessionLocal() as db:
             avatar=st.file_uploader("Profile picture (optional)",type=["png","jpg","jpeg","webp"],help="Upload a square photo if possible. Maximum 2 MB.")
             offered=st.text_input("Skills you can teach",placeholder="Python, graphic design, video editing")
             wanted=st.text_input("Skills you want to learn",placeholder="UI/UX, public speaking, robotics")
-            save=st.form_submit_button("Save profile and enter SkillSwap",type="primary",use_container_width=True)
+            save=st.form_submit_button("Save profile and enter PeerRelay",type="primary",use_container_width=True)
             if save:
                 if not split_skills(offered) or not split_skills(wanted):
                     st.error("Add at least one skill you can teach and one skill you want to learn.")
@@ -515,11 +556,27 @@ with SessionLocal() as db:
                     db.commit(); st.session_state.profile_setup=False; st.rerun()
         st.stop()
 
-    st.markdown('<div class="hero"><div class="eyebrow">A CAMPUS COMMUNITY, POWERED BY COLLABORATION</div><h1>SkillSwap</h1><p>Trade what you know. Learn what you love. No money. Just skills.</p></div>',unsafe_allow_html=True)
+    st.markdown("""
+    <section class="hero hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow">A CAMPUS COMMUNITY · BUILT TO CONNECT</div>
+        <h1>PEER<span>RELAY</span></h1>
+        <p>Pass knowledge forward. Find your people. Build something together.</p>
+        <div class="hero-tags"><span>01 / TEACH</span><span>02 / CONNECT</span><span>03 / GROW</span></div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="person person-a"><b></b><i></i><small>SHARE</small></div>
+        <div class="person person-b"><b></b><i></i><small>LEARN</small></div>
+        <div class="relay-line"><span>↗</span><span>↙</span></div>
+        <div class="relay-core">PR</div>
+      </div>
+    </section>
+    """,unsafe_allow_html=True)
     with st.sidebar:
         st.markdown("""
         <div class="sidebar-brand">
-          <svg viewBox="0 0 120 92" role="img" aria-label="SkillSwap logo">
+          <svg viewBox="0 0 120 92" role="img" aria-label="PeerRelay logo">
             <circle cx="27" cy="25" r="13" fill="#fff"/>
             <path d="M7 75c1-22 8-34 20-34s20 12 21 34" fill="#fff"/>
             <circle cx="93" cy="25" r="13" fill="#e31825"/>
@@ -652,7 +709,7 @@ with SessionLocal() as db:
                         st.info("Learning match found. Add a skill this student wants to strengthen the swap.")
                     if st.button("Send exchange request",key=f"match_{person.id}",type="primary"):
                         if not learn or not teach:
-                            st.warning("A two-way skill swap is needed. Update your profile or theirs before requesting.")
+                            st.warning("A two-way peer exchange is needed. Update your profile or theirs before requesting.")
                         elif db.query(Exchange).filter(Exchange.sender_id==current.id,Exchange.receiver_id==person.id,Exchange.status.in_(["Pending","Accepted"])).first():
                             st.info("You already have an active request with this student.")
                         else:
@@ -663,7 +720,7 @@ with SessionLocal() as db:
     elif page == "AI Match Assistant":
         st.markdown("""
         <div class="ai-hero">
-          <div class="ai-kicker">SKILLSWAP INTELLIGENCE · PERSONAL MATCHMAKER</div>
+          <div class="ai-kicker">PEERRELAY INTELLIGENCE · PERSONAL MATCHMAKER</div>
           <h2>Find your people.</h2>
           <p>Tell the assistant what excites you, what you want to build, or what you want to learn. It ranks students with related skills and interests.</p>
         </div>
@@ -708,8 +765,8 @@ with SessionLocal() as db:
                         with actions[1]:
                             active_request=db.query(Exchange).filter(Exchange.sender_id==current.id,Exchange.receiver_id==person.id,Exchange.status.in_(["Pending","Accepted"])).first()
                             if learns and teaches and not active_request:
-                                if st.button("Request skill swap",key=f"ai_request_{person.id}",type="primary",use_container_width=True):
-                                    db.add(Exchange(sender_id=current.id,receiver_id=person.id,skill_from_receiver=learns[0],skill_from_sender=teaches[0],message=f"I found you through SkillSwap's Match Assistant. I'd love to exchange {learns[0]} for {teaches[0]}."))
+                                if st.button("Request peer exchange",key=f"ai_request_{person.id}",type="primary",use_container_width=True):
+                                    db.add(Exchange(sender_id=current.id,receiver_id=person.id,skill_from_receiver=learns[0],skill_from_sender=teaches[0],message=f"I found you through PeerRelay's Match Assistant. I'd love to exchange {learns[0]} for {teaches[0]}."))
                                     notify(db,person.id,"New AI-assisted skill match",f"{current.name} found a possible skill exchange with you.")
                                     db.commit(); st.success("Request sent!"); st.rerun()
                             elif active_request:
@@ -918,4 +975,4 @@ with SessionLocal() as db:
             st.caption(f"Account email: {current.email}")
 
     st.markdown("---")
-    st.caption("SkillSwap · Learn together, grow together · AIRICE '26")
+    st.caption("PeerRelay · Learn together, grow together · AIRICE '26")
