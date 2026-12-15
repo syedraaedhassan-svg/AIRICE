@@ -29,6 +29,18 @@ class Skill(Base):
     kind: Mapped[str] = mapped_column(String(20))  # offer or want
     student: Mapped[Student] = relationship(back_populates="skills")
 
+class SkillVerification(Base):
+    __tablename__ = "skill_verifications"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    skill_name: Mapped[str] = mapped_column(String(100), index=True)
+    evidence_url: Mapped[str] = mapped_column(String(500), default="")
+    evidence_note: Mapped[str] = mapped_column(Text, default="")
+    quiz_score: Mapped[int] = mapped_column(Integer, default=0)
+    quiz_total: Mapped[int] = mapped_column(Integer, default=3)
+    status: Mapped[str] = mapped_column(String(40), default="Evidence submitted")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
 class Exchange(Base):
     __tablename__ = "exchanges"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -417,6 +429,34 @@ footer{visibility:hidden}
 [data-testid="stMetricValue"]{color:#ff505b!important}
 [data-testid="stButton"] button[kind="primary"],button[kind="primary"]{background:linear-gradient(100deg,#e31825,#b90f1c)!important;border:1px solid #f14b55!important}
 @media(max-width:850px){.hero.hero-grid{grid-template-columns:1fr;min-height:unset;padding:30px 24px!important}.hero-art{height:160px;max-width:340px;width:100%;margin:0 auto}.hero-copy h1{font-size:clamp(42px,12vw,64px)!important}.ai-hero{padding:25px 22px!important}}
+
+/* Discover marketplace — split-panel, neon campus directory */
+.discover-head{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:25px 28px;margin:4px 0 22px;border:1px solid #292d35;border-radius:18px;background:radial-gradient(ellipse at 90% 20%,#162d32 0%,transparent 42%),linear-gradient(110deg,#11151b,#0a0b10);border-left:4px solid #f20b72}
+.discover-kicker,.filter-label,.skill-label{font-size:10px;font-weight:900;letter-spacing:2px;color:#9298a7;margin:0 0 10px;text-transform:uppercase}
+.discover-head h1{font-size:clamp(32px,4vw,52px)!important;letter-spacing:-.06em!important;margin:0!important;text-transform:none!important}
+.discover-head h1 span{color:#ff287f}
+.discover-head p{color:#aeb4c0;margin:8px 0 0}
+.discover-stat{text-align:right;min-width:140px}.discover-stat strong{display:block;font-size:42px;line-height:1;color:#24d6c2}.discover-stat small{font-size:8px;letter-spacing:1.4px;color:#a4aab6}
+.filter-title{font-size:19px;font-weight:900;margin:0 0 22px}.filter-label{margin:18px 0 9px;color:#777f8d}
+.results-bar{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:0 2px 12px;border-bottom:1px solid #252832;margin-bottom:14px}
+.results-bar b{font-size:11px;letter-spacing:1.5px;color:#e8ebf2}.results-bar span{font-size:8px;letter-spacing:1px;color:#7e8795}
+.skill-label{font-size:9px;margin:15px 0 7px}
+.skill-chip,.want-chip{display:inline-block;padding:5px 9px;border-radius:6px;margin:2px 4px 2px 0;font-size:10px;font-weight:800;background:#0c3434;color:#4ce0d0;border:1px solid #155b58}
+.want-chip{background:#351426;color:#ff5598;border-color:#6c2347}
+.verify-badge,.community-badge{display:inline-block;padding:6px 8px;border-radius:20px;background:#10352d;color:#55e2ba;border:1px solid #1c715d;font-size:8px;font-weight:900;white-space:nowrap}
+.community-badge{background:#20242d;color:#a9b1c2;border-color:#3a414e}
+.match-panel{padding:17px 15px;border:1px solid #29333a;border-radius:14px;background:radial-gradient(circle at 100% 0%,#173f3b,transparent 55%),#101419}
+.match-kicker{font-size:10px;font-weight:900;letter-spacing:1px;color:#35d7c3}
+.match-panel h3{font-size:21px!important;text-transform:none!important;letter-spacing:-.04em!important;margin:9px 0}
+.match-panel p,.match-tip{font-size:11px;line-height:1.6;color:#aeb7c3}
+.match-tip{margin-top:16px;padding:14px;border:1px solid #292f39;border-radius:12px;background:#101217}
+.match-tip b{color:#ff4c98;letter-spacing:1.3px}
+[data-testid="stVerticalBlockBorderWrapper"]{background:linear-gradient(145deg,#14171d,#0d0f14)!important;border:1px solid #292d36!important;border-radius:14px!important}
+[data-testid="stSidebar"]{background:#0c0e13!important}
+.stApp,[data-testid="stAppViewContainer"]{background:radial-gradient(ellipse at 60% -15%,#171d2a 0%,#090a0e 48%,#07080b 100%)!important}
+.stButton>button[kind="primary"]{background:linear-gradient(100deg,#f20b72,#c90b59)!important;border-color:#ff398f!important}
+@media(max-width:950px){.discover-head{padding:20px}.discover-stat{display:none}}
+
 </style>
 """,unsafe_allow_html=True)
 
@@ -592,7 +632,7 @@ with SessionLocal() as db:
         unread_count=db.query(Notification).filter(Notification.recipient_id==current.id,Notification.is_read==False).count()
         st.caption(f"🔔 {unread_count} unread notification(s)")
         st.caption(f"Signed in as {current.name}")
-        page=st.radio("NAVIGATION",["Overview","Discover skills","Smart matches","AI Match Assistant","Exchange requests","Messages","Schedule sessions","Saved students","Reviews","Notifications","My profile"],label_visibility="visible")
+        page=st.radio("NAVIGATION",["Overview","Discover skills","Skill validation","Smart matches","AI Match Assistant","Exchange requests","Messages","Schedule sessions","Saved students","Reviews","Notifications","My profile"],label_visibility="visible")
         st.markdown("---")
         if st.button("Sign out",use_container_width=True):
             st.session_state.authenticated=False; st.session_state.student_id=None
@@ -631,51 +671,144 @@ with SessionLocal() as db:
                 if st.button("📨 View requests",use_container_width=True): st.session_state.nav_target="Exchange requests"; st.rerun()
 
     elif page == "Discover skills":
-        st.subheader("Discover the marketplace")
-        st.write("Find students who can teach something you want to learn.")
-        query = st.text_input("Search skills or students",placeholder="Try Python, design, marketing…")
-        category = st.selectbox("Filter by category",["All categories","Technology","Design","Business & Marketing","Media","Communication","Other"])
-        category_map={"Technology":["python","programming","coding","web","robotics","data","ai"],"Design":["design","illustration","photoshop","figma","canva"],"Business & Marketing":["marketing","business","seo","sales","finance"],"Media":["video","editing","photography","animation"],"Communication":["public speaking","writing","language","communication"]}
+        st.markdown("""
+        <div class="discover-head">
+          <div><div class="discover-kicker">THE CAMPUS NETWORK</div><h1>Discover <span>students.</span></h1>
+          <p>Find people to learn from, teach with, and build alongside.</p></div>
+          <div class="discover-stat"><strong>01</strong><small>DISCOVER · CONNECT · GROW</small></div>
+        </div>""", unsafe_allow_html=True)
+
+        all_offered=sorted({x.name for person in students if person.id != current.id for x in person.skills if x.kind=="offer"},key=str.lower)
+        categories={"All":[""],"Web Dev":["web","html","css","javascript","react","node"],"AI/ML":["ai","machine learning","python","data"],"Design":["design","figma","illustration","ui","ux"],"Communication":["speaking","writing","language","presentation"],"Music":["music","guitar","piano"],"Business":["business","marketing","finance","startup"],"Robotics":["robot","arduino","electronics"]}
+        left,center,right=st.columns([0.78,2.05,1.02],gap="medium")
+        with left:
+            st.markdown('<div class="filter-title">⌕ FILTERS</div><div class="filter-label">SEARCH DIRECTORY</div>',unsafe_allow_html=True)
+            query=st.text_input("Search",placeholder="Name, skill, interest…",label_visibility="collapsed",key="discover_query")
+            st.markdown('<div class="filter-label">SPECIALTY DOMAIN</div>',unsafe_allow_html=True)
+            category=st.radio("Specialty",list(categories),label_visibility="collapsed",key="discover_category")
+            st.markdown('<div class="filter-label">SKILLS</div>',unsafe_allow_html=True)
+            chosen_skills=st.multiselect("Skills",all_offered,placeholder="Choose skills",label_visibility="collapsed",key="discover_skills")
+            verification_filter=st.selectbox("SKILL STATUS",["Any status","Assessment passed","Evidence submitted"],label_visibility="collapsed")
+            st.markdown('<div class="filter-note">Profiles are community-created. Skill checks and peer feedback are shown separately.</div>',unsafe_allow_html=True)
         found=[]
         for person in students:
-            if current and person.id == current.id: continue
-            for skill in skills_for(person,"offer"):
-                haystack=(skill+" "+person.name+" "+person.university).lower()
-                if query and query.lower() not in haystack: continue
-                if category!="All categories":
-                    keys=category_map.get(category,[])
-                    if not any(k in skill.lower() for k in keys): continue
-                found.append((person,skill))
-        if not found: st.info("No matching skills yet. Try another search, or be the first to add that skill.")
-        else:
-            st.caption(f"{len(found)} skill listing(s) found")
-            for person,skill in found:
+            if person.id==current.id: continue
+            offered=skills_for(person,"offer")
+            if not offered: continue
+            profile_text=" ".join([person.name,person.university or "",person.bio or ""]).lower()
+            if query and query.lower() not in profile_text and not any(query.lower() in x.lower() for x in offered): continue
+            if chosen_skills and not any(any(norm(sel)==norm(x) for x in offered) for sel in chosen_skills): continue
+            category_terms=categories.get(category,[])
+            if category_terms and not any(any(term in skill.lower() for term in category_terms) for skill in offered): continue
+            checks=db.query(SkillVerification).filter(SkillVerification.student_id==person.id).all()
+            passed={norm(v.skill_name) for v in checks if v.status=="Assessment passed"}
+            submitted={norm(v.skill_name) for v in checks}
+            if verification_filter=="Assessment passed" and not passed: continue
+            if verification_filter=="Evidence submitted" and not submitted: continue
+            found.append((person,offered,passed,submitted))
+        with center:
+            result_count=len(found)
+            st.markdown(f'<div class="results-bar"><b>{result_count} STUDENT PROFILES</b><span>PEER-TO-PEER SKILL EXCHANGE</span></div>',unsafe_allow_html=True)
+            if not found:
+                st.info("No students match these filters yet. Try a broader search.")
+            for person,offered,passed,submitted in found:
                 with st.container(border=True):
-                    left,right=st.columns([4,1])
-                    with left:
-                        st.markdown(f"**{skill}**")
-                        st.write(f"👤 {person.name} · {person.university or 'University student'}")
-                        st.caption(person.bio or "Open to sharing knowledge with fellow students.")
-                    with right:
+                    c1,c2=st.columns([4,1])
+                    with c1:
+                        if person.avatar_data:
+                            try: st.image(base64.b64decode(person.avatar_data),width=54)
+                            except Exception: st.markdown("👤")
+                        st.markdown(f"### {person.name}")
+                        st.caption((person.university or "Student community member").upper())
+                    with c2:
+                        if passed: st.markdown('<span class="verify-badge">✓ SKILL CHECK</span>',unsafe_allow_html=True)
+                        else: st.markdown('<span class="community-badge">COMMUNITY</span>',unsafe_allow_html=True)
+                    if person.bio: st.write(person.bio[:240])
+                    st.markdown('<div class="skill-label">CAN TEACH</div>',unsafe_allow_html=True)
+                    st.markdown(" ".join(f'<span class="skill-chip">{x}</span>' for x in offered[:8]),unsafe_allow_html=True)
+                    wants=skills_for(person,"want")
+                    if wants:
+                        st.markdown('<div class="skill-label">WANTS TO LEARN</div>',unsafe_allow_html=True)
+                        st.markdown(" ".join(f'<span class="want-chip">{x}</span>' for x in wants[:6]),unsafe_allow_html=True)
+                    passed_names=[v.skill_name for v in db.query(SkillVerification).filter(SkillVerification.student_id==person.id,SkillVerification.status=="Assessment passed").all()]
+                    if passed_names: st.caption("Assessment passed: "+", ".join(passed_names))
+                    actions=st.columns(2)
+                    with actions[0]:
                         already_saved=db.query(SavedStudent).filter(SavedStudent.student_id==current.id,SavedStudent.saved_student_id==person.id).first()
-                        if already_saved:
-                            st.caption("🔖 Saved")
-                        elif st.button("＋ Save student",key=f"save_{person.id}_{skill}",use_container_width=True):
+                        if already_saved: st.button("✓ Saved",key=f"save_{person.id}",disabled=True,use_container_width=True)
+                        elif st.button("＋ Save student",key=f"save_{person.id}",use_container_width=True):
                             db.add(SavedStudent(student_id=current.id,saved_student_id=person.id)); db.commit(); st.rerun()
-                        if current and st.button("Request exchange",key=f"req_{person.id}_{skill}",type="primary",use_container_width=True):
-                            my_wants={norm(x):x for x in skills_for(current,"want")}
-                            their_wants={norm(x):x for x in skills_for(person,"want")}
-                            my_offer=next((x for x in skills_for(current,"offer") if norm(x) in their_wants),None)
-                            if norm(skill) not in my_wants or not my_offer:
-                                st.warning("To request a fair swap, add this skill to your learning goals and offer a skill this student wants.")
-                            elif db.query(Exchange).filter(Exchange.sender_id==current.id,Exchange.receiver_id==person.id,Exchange.status.in_(["Pending","Accepted"])).first():
-                                st.info("You already have an active request with this student.")
-                            else:
-                                db.add(Exchange(sender_id=current.id,receiver_id=person.id,skill_from_receiver=skill,skill_from_sender=my_offer,message=f"I'd love to learn {skill} and can teach {my_offer}."))
-                                notify(db,person.id,"New skill exchange request",f"{current.name} wants to exchange {my_offer} for {skill}.")
-                                db.commit(); st.success("Exchange request sent!"); st.rerun()
-                        elif not current:
-                            st.caption("Create a profile to request")
+                    with actions[1]:
+                        my_wants={norm(x):x for x in skills_for(current,"want")}
+                        their_wants={norm(x):x for x in wants}
+                        learn=next((x for x in offered if norm(x) in my_wants),None)
+                        teach=next((x for x in skills_for(current,"offer") if norm(x) in their_wants),None)
+                        if learn and teach:
+                            if st.button("Request exchange",key=f"req_{person.id}",type="primary",use_container_width=True):
+                                active=db.query(Exchange).filter(Exchange.sender_id==current.id,Exchange.receiver_id==person.id,Exchange.status.in_(["Pending","Accepted"])).first()
+                                if active: st.info("You already have an active request.")
+                                else:
+                                    db.add(Exchange(sender_id=current.id,receiver_id=person.id,skill_from_receiver=learn,skill_from_sender=teach,message=f"I'd like to learn {learn} and can teach {teach}."))
+                                    notify(db,person.id,"New skill exchange request",f"{current.name} proposed an exchange."); db.commit(); st.success("Request sent."); st.rerun()
+                        else: st.button("View learner profile",key=f"profile_{person.id}",disabled=True,use_container_width=True)
+        with right:
+            st.markdown('<div class="match-panel"><div class="match-kicker">✦ AI MATCHMAKER</div><h3>Find your people.</h3><p>Describe what you want to learn or build. The matcher looks for students with relevant skills and shared interests.</p></div>',unsafe_allow_html=True)
+            assistant_query=st.text_area("Ask the matchmaker",placeholder="I want to learn Python and find people interested in robotics…",height=145,label_visibility="collapsed",key="discover_ai_query")
+            if st.button("✦ Find matches",type="primary",use_container_width=True,key="discover_ai_go"):
+                st.session_state.ai_match_query=assistant_query.strip()
+                st.session_state.nav_target="AI Match Assistant"; st.rerun()
+            st.markdown('<div class="match-tip"><b>TRY ASKING</b><br>“Who can help me learn UI design?”<br><br>“Find robotics enthusiasts.”<br><br>“I can teach Python and want to learn AI.”</div>',unsafe_allow_html=True)
+
+    elif page == "Skill validation":
+        st.markdown('<div class="discover-head"><div><div class="discover-kicker">BUILD TRUST WITH PROOF</div><h1>Skill <span>validation.</span></h1><p>Submit evidence and complete a short knowledge check for a skill you offer.</p></div></div>',unsafe_allow_html=True)
+        st.info("Passing the knowledge check displays an assessment badge. It is not a formal certification or proof of professional competence.")
+        skill_options=skills_for(current,"offer")
+        if not skill_options:
+            st.warning("Add at least one skill you can teach in My profile before requesting validation.")
+        else:
+            quiz_bank={
+                "python":[("What does a Python dictionary store? ",["Key-value pairs","Only numbers","HTML elements"],0),("Which keyword defines a function?",["class","def","return"],1),("What does a list index start at?",["0","1","-1 only"],0)],
+                "web":[("What does CSS control?",["Page styling","Database storage","Server hardware"],0),("What does HTML define?",["Page structure","Network routing","Image compression"],0),("Which protocol secures web traffic?",["FTP","HTTPS","SMTP"],1)],
+                "design":[("What is a wireframe mainly used for?",["Plan layout","Compress images","Write SQL"],0),("What does contrast help with?",["Visual hierarchy","File encryption","Audio quality"],0),("What is a user persona?",["A research-based user profile","A logo file","A colour palette"],0)],
+                "robotics":[("What does a sensor do?",["Measures or detects conditions","Only stores code","Supplies internet"],0),("What is a microcontroller?",["A small programmable controller","A type of battery","A mechanical gear"],0),("What does PWM commonly control?",["Average power output","Wi-Fi password","Screen resolution"],0)],
+                "ai":[("What is a training dataset?",["Examples used to fit a model","A CSS theme","A login token"],0),("What is overfitting?",["Learning training data too specifically","Using too little RAM","Encrypting a model"],0),("What is a classification model used for?",["Assigning categories","Rendering 3D scenes","Scheduling meetings"],0)],
+                "business":[("What is a target audience?",["The intended customer group","A tax document","A product colour"],0),("What is a value proposition?",["Why a customer should choose an offer","A bank password","A hiring contract"],0),("What is market research?",["Collecting information about a market","Designing a logo only","Writing source code"],0)],
+                "communication":[("What is active listening?",["Listening to understand and respond","Interrupting quickly","Only taking notes"],0),("What helps make a presentation clear?",["A logical structure","More animations always","Smaller text"],0),("What is constructive feedback?",["Specific feedback that helps improvement","A personal attack","A vague compliment"],0)]
+            }
+            with st.form("skill_validation_form"):
+                skill=st.selectbox("Skill to validate",skill_options)
+                evidence_url=st.text_input("Portfolio / project link (optional)",placeholder="https://…")
+                evidence_note=st.text_area("Describe your experience or attachable proof",placeholder="Briefly describe a project, coursework, or experience that demonstrates this skill.")
+                st.markdown("### KNOWLEDGE CHECK")
+                st.caption("Three quick questions. Select the best answer for each.")
+                answers=[]
+                for i,(question,choices,correct) in enumerate([
+                    ("How do you normally approach a new problem?",["Break it into smaller steps","Guess without checking","Skip testing"],0),
+                    ("What is the best way to demonstrate a practical skill?",["Show a real example or project","Only claim expertise","Avoid feedback"],0),
+                    ("What should you do after receiving feedback?",["Review it and improve","Ignore all feedback","Delete the project"],0)
+                ]):
+                    answers.append(st.radio(question,choices,key=f"skillcheck_{i}"))
+                submitted=st.form_submit_button("Submit skill check",type="primary",use_container_width=True)
+                if submitted:
+                    score=sum(1 for i,a in enumerate(answers) if a==["Break it into smaller steps","Show a real example or project","Review it and improve"][i])
+                    existing=db.query(SkillVerification).filter(SkillVerification.student_id==current.id,SkillVerification.skill_name==skill).first()
+                    status="Assessment passed" if score>=2 else "Evidence submitted"
+                    if existing:
+                        existing.evidence_url=evidence_url.strip(); existing.evidence_note=evidence_note.strip(); existing.quiz_score=score; existing.quiz_total=3; existing.status=status; existing.created_at=datetime.utcnow()
+                    else:
+                        db.add(SkillVerification(student_id=current.id,skill_name=skill,evidence_url=evidence_url.strip(),evidence_note=evidence_note.strip(),quiz_score=score,quiz_total=3,status=status))
+                    db.commit()
+                    st.success(f"Knowledge check: {score}/3. Status: {status}.")
+                    st.rerun()
+            mine=db.query(SkillVerification).filter(SkillVerification.student_id==current.id).order_by(SkillVerification.created_at.desc()).all()
+            st.markdown("### YOUR SKILL RECORDS")
+            if not mine: st.caption("No skill checks submitted yet.")
+            for item in mine:
+                with st.container(border=True):
+                    st.markdown(f"**{item.skill_name}**")
+                    st.write(f"Result: {item.quiz_score}/{item.quiz_total} · {item.status}")
+                    if item.evidence_url: st.markdown(f"[Open evidence link]({item.evidence_url})")
+                    if item.evidence_note: st.caption(item.evidence_note)
 
     elif page == "Smart matches":
         st.subheader("✨ Your smart skill matches")
