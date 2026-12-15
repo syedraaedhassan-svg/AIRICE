@@ -506,6 +506,132 @@ with SessionLocal() as db:
                         if ex.status=="Accepted":
                             if st.button("Mark completed",key=f"done_out_{ex.id}"): ex.status="Completed"; db.commit(); st.rerun()
 
+    elif page == "Messages":
+        st.markdown("## 💬 DIRECT MESSAGES")
+        st.caption("Coordinate your skill exchange with the other student.")
+        conversations=db.query(Exchange).filter(Exchange.status.in_(["Pending","Accepted","Completed"]),((Exchange.sender_id==current.id)|(Exchange.receiver_id==current.id))).order_by(Exchange.created_at.desc()).all()
+        if not conversations: st.info("Your conversations appear after you send or receive an exchange request.")
+        else:
+            labels={ex.id:f"{db.get(Student,ex.receiver_id if ex.sender_id==current.id else ex.sender_id).name} · {ex.skill_from_sender} ↔ {ex.skill_from_receiver}" for ex in conversations}
+            chosen=st.selectbox("Choose conversation",list(labels),format_func=lambda x:labels[x])
+            ex=next(x for x in conversations if x.id==chosen)
+            other_id=ex.receiver_id if ex.sender_id==current.id else ex.sender_id
+            messages=db.query(Message).filter(Message.exchange_id==ex.id).order_by(Message.created_at.asc()).all()
+            for msg in messages:
+                sender=db.get(Student,msg.sender_id)
+                st.markdown(f"**{sender.name if sender else 'Student'}** · {msg.created_at.strftime('%d %b, %H:%M')}")
+                st.write(msg.body)
+            with st.form(f"message_form_{ex.id}"):
+                body=st.text_area("Your message",placeholder="Suggest a time, ask a question, or share learning goals…",max_chars=1500)
+                if st.form_submit_button("Send message",type="primary",use_container_width=True):
+                    if body.strip():
+                        db.add(Message(exchange_id=ex.id,sender_id=current.id,receiver_id=other_id,body=body.strip()))
+                        notify(db,other_id,"New message",f"{current.name} sent you a message about your skill exchange.")
+                        db.commit(); st.rerun()
+                    else: st.warning("Write a message first.")
+
+    elif page == "Schedule sessions":
+        st.markdown("## 🗓️ PLAN A SKILL SESSION")
+        st.caption("Turn an accepted exchange into a real learning session.")
+        active=db.query(Exchange).filter(Exchange.status=="Accepted",((Exchange.sender_id==current.id)|(Exchange.receiver_id==current.id))).all()
+        if not active: st.info("You need an accepted exchange before scheduling a session.")
+        else:
+            opts={ex.id:f"{db.get(Student,ex.receiver_id if ex.sender_id==current.id else ex.sender_id).name} · {ex.skill_from_sender} ↔ {ex.skill_from_receiver}" for ex in active}
+            with st.form("schedule_session"):
+                exchange_id=st.selectbox("Exchange",list(opts),format_func=lambda x:opts[x])
+                day=st.date_input("Date")
+                at=st.time_input("Time")
+                mode=st.selectbox("Session format",["Online","In person"])
+                location=st.text_input("Meeting link or location",placeholder="Video call link or campus location")
+                notes=st.text_area("Session agenda",placeholder="What will you cover?")
+                if st.form_submit_button("Propose session",type="primary",use_container_width=True):
+                    ex=next(x for x in active if x.id==exchange_id)
+                    other_id=ex.receiver_id if ex.sender_id==current.id else ex.sender_id
+                    db.add(SessionPlan(exchange_id=exchange_id,proposer_id=current.id,scheduled_for=datetime.combine(day,at),mode=mode,location=location.strip(),notes=notes.strip()))
+                    notify(db,other_id,"New session proposed",f"{current.name} proposed a session for {day.strftime('%d %b %Y')} at {at.strftime('%H:%M')}.")
+                    db.commit(); st.success("Session proposal sent.")
+        plans=db.query(SessionPlan).join(Exchange,SessionPlan.exchange_id==Exchange.id).filter((Exchange.sender_id==current.id)|(Exchange.receiver_id==current.id)).order_by(SessionPlan.scheduled_for.asc()).all()
+        st.markdown("### YOUR SESSION TIMELINE")
+        if not plans: st.caption("Your scheduled sessions will appear here.")
+        for plan in plans:
+            ex=db.get(Exchange,plan.exchange_id); other=db.get(Student,ex.receiver_id if ex.sender_id==current.id else ex.sender_id)
+            with st.container(border=True):
+                st.markdown(f"**{plan.scheduled_for.strftime('%a, %d %b %Y · %H:%M')}** — {other.name}")
+                st.write(f"{plan.mode} · {plan.location or 'Location to be confirmed'}")
+                if plan.notes: st.caption(plan.notes)
+                st.caption(f"Status: {plan.status}")
+                if plan.proposer_id!=current.id and plan.status=="Proposed":
+                    a,b=st.columns(2)
+                    with a:
+                        if st.button("Confirm session",key=f"confirm_plan_{plan.id}",type="primary"):
+                            plan.status="Confirmed"; notify(db,plan.proposer_id,"Session confirmed",f"{current.name} confirmed your proposed session."); db.commit(); st.rerun()
+                    with b:
+                        if st.button("Decline session",key=f"decline_plan_{plan.id}"):
+                            plan.status="Declined"; notify(db,plan.proposer_id,"Session declined",f"{current.name} declined your proposed session."); db.commit(); st.rerun()
+
+    elif page == "Saved students":
+        st.markdown("## 🔖 YOUR SAVED STUDENTS")
+        saved=db.query(SavedStudent).filter(SavedStudent.student_id==current.id).all()
+        if not saved: st.info("Save students from Discover skills to build your shortlist.")
+        for item in saved:
+            person=db.get(Student,item.saved_student_id)
+            if person:
+                with st.container(border=True):
+                    st.markdown(f"### {person.name}")
+                    st.caption(person.university or "Student")
+                    st.write(person.bio or "Ready to exchange skills.")
+                    if st.button("Remove from saved",key=f"unsave_{item.id}"):
+                        db.delete(item); db.commit(); st.rerun()
+
+    elif page == "Reviews":
+        st.markdown("## ⭐ COMMUNITY REVIEWS")
+        st.caption("Leave feedback after completing a skill exchange.")
+        completed_exchanges=db.query(Exchange).filter(Exchange.status=="Completed",((Exchange.sender_id==current.id)|(Exchange.receiver_id==current.id))).all()
+        if not completed_exchanges: st.info("Completed exchanges will appear here when you are ready to leave feedback.")
+        for ex in completed_exchanges:
+            other_id=ex.receiver_id if ex.sender_id==current.id else ex.sender_id
+            other=db.get(Student,other_id)
+            existing=db.query(Review).filter(Review.exchange_id==ex.id,Review.reviewer_id==current.id).first()
+            with st.container(border=True):
+                st.markdown(f"### {other.name if other else 'Student'}")
+                if existing:
+                    st.write(f"Your rating: {'⭐'*existing.rating}")
+                    st.caption(existing.comment)
+                else:
+                    with st.form(f"review_{ex.id}"):
+                        rating=st.slider("Rate this exchange",1,5,5)
+                        comment=st.text_area("Your feedback",placeholder="What went well?")
+                        if st.form_submit_button("Publish review",type="primary"):
+                            db.add(Review(exchange_id=ex.id,reviewer_id=current.id,reviewee_id=other_id,rating=rating,comment=comment.strip()))
+                            notify(db,other_id,"You received a review",f"{current.name} left feedback after your skill exchange.")
+                            db.commit(); st.success("Review published."); st.rerun()
+        st.markdown("### STUDENT FEEDBACK")
+        reviews=db.query(Review).filter(Review.reviewee_id==current.id).order_by(Review.created_at.desc()).all()
+        if not reviews: st.caption("You have not received reviews yet.")
+        for review in reviews:
+            reviewer=db.get(Student,review.reviewer_id)
+            st.markdown(f"**{reviewer.name if reviewer else 'Student'}** · {'⭐'*review.rating}")
+            if review.comment: st.write(review.comment)
+
+    elif page == "Notifications":
+        st.markdown("## 🔔 NOTIFICATION CENTRE")
+        notes=db.query(Notification).filter(Notification.recipient_id==current.id).order_by(Notification.created_at.desc()).limit(100).all()
+        unread=[n for n in notes if not n.is_read]
+        c1,c2=st.columns([3,1])
+        with c1: st.caption(f"{len(unread)} unread · {len(notes)} recent notifications")
+        with c2:
+            if unread and st.button("Mark all as read",use_container_width=True):
+                for n in unread: n.is_read=True
+                db.commit(); st.rerun()
+        if not notes: st.info("You are all caught up. New exchange activity will appear here.")
+        for note in notes:
+            with st.container(border=True):
+                st.markdown(f"### {'🔴' if not note.is_read else '⚪'} {note.title}")
+                st.write(note.body)
+                st.caption(note.created_at.strftime("%d %b %Y · %H:%M"))
+                if not note.is_read and st.button("Mark as read",key=f"read_{note.id}"):
+                    note.is_read=True; db.commit(); st.rerun()
+
     elif page == "My profile":
         st.subheader("👤 My student profile")
         if not current:
