@@ -532,6 +532,52 @@ h1,h2,h3,[data-testid="stMetricValue"],.sidebar-word,.hero.hero-grid .hero-copy 
 .sidebar-word{letter-spacing:-.7px!important}
 .hero.hero-grid .hero-copy h1{line-height:1.06!important}
 
+
+/* Floating AI Match Assistant launcher */
+.st-key-ai_float_launcher{
+ position:fixed!important;
+ right:24px!important;
+ top:46%!important;
+ z-index:99999!important;
+ width:154px!important;
+ padding:0!important;
+ margin:0!important;
+}
+.st-key-ai_float_launcher [data-testid="stButton"]{width:100%!important}
+.st-key-ai_float_launcher button{
+ min-height:44px!important;
+ width:100%!important;
+ border-radius:999px!important;
+ border:1px solid #ff5964!important;
+ background:linear-gradient(115deg,#e31825,#9f1019)!important;
+ color:#fff!important;
+ box-shadow:0 8px 28px #000b,0 0 20px #e3182533!important;
+ font-size:12px!important;
+ font-weight:700!important;
+ white-space:nowrap!important;
+}
+.st-key-ai_float_launcher button:hover{border-color:#ff8790!important;filter:brightness(1.08)!important}
+@media(max-width:700px){
+ .st-key-ai_float_launcher{right:10px!important;top:auto!important;bottom:18px!important;width:128px!important}
+}
+/* Prevent Streamlit buttons from jumping or being clipped on hover/focus. */
+.stButton>button{
+ box-sizing:border-box!important;
+ max-width:100%!important;
+ transform:none!important;
+ margin:2px 0!important;
+ transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease!important;
+ overflow:visible!important;
+}
+.stButton>button:hover{transform:none!important;filter:brightness(1.08)}
+.stButton>button:focus,.stButton>button:focus-visible{
+ outline:2px solid #e31825!important;
+ outline-offset:2px!important;
+ box-shadow:0 0 0 3px #e3182528!important;
+}
+[data-testid="stHorizontalBlock"]{min-width:0!important}
+[data-testid="column"]{min-width:0!important}
+
 /* Compact sidebar + primary horizontal navigation */
 .top-navigation-label{font-size:10px;font-weight:900;letter-spacing:2.5px;color:#ff626b;margin:2px 0 8px}
 [data-testid="stHorizontalBlock"] [data-testid="stRadio"] [role="radiogroup"]{display:flex;flex-wrap:wrap;gap:8px}
@@ -702,7 +748,7 @@ with SessionLocal() as db:
         st.caption(f"Signed in as {current.name}")
         secondary_pages=["Skill validation","Learning circles","Project showcase","Exchange requests","Messages","Schedule sessions","Saved students","Reviews","Notifications","My profile"]
         st.markdown('<div class="sidebar-section-label">YOUR WORKSPACE</div>',unsafe_allow_html=True)
-        page_side=st.radio("MORE",secondary_pages,index=secondary_pages.index(st.session_state.get("active_page")) if st.session_state.get("active_page") in secondary_pages else 0,label_visibility="collapsed",key="side_nav",on_change=lambda: st.session_state.update(active_page=st.session_state.side_nav))
+        page_side=st.radio("MORE",secondary_pages,index=secondary_pages.index(st.session_state.get("active_page")) if st.session_state.get("active_page") in secondary_pages else 0,label_visibility="collapsed",key="side_nav",on_change=_sync_side_nav)
         st.markdown("---")
         if st.button("Sign out",use_container_width=True):
             st.session_state.authenticated=False; st.session_state.student_id=None
@@ -712,23 +758,30 @@ with SessionLocal() as db:
                 pass
             st.rerun()
         st.caption("AIRICE '26 · Vibe Coding Challenge")
-    top_pages=["Overview","Discover skills","Smart matches","AI Match Assistant"]
+    top_pages=["Overview","Discover skills","Smart matches"]
     st.markdown('<div class="top-navigation-label">PEERRELAY / CAMPUS NETWORK</div>',unsafe_allow_html=True)
-    page_top=st.radio("MAIN NAVIGATION",top_pages,index=top_pages.index(st.session_state.get("active_page")) if st.session_state.get("active_page") in top_pages else 0,horizontal=True,label_visibility="collapsed",key="top_nav",on_change=lambda: st.session_state.update(active_page=st.session_state.top_nav))
+    def _sync_top_nav():
+        st.session_state.active_page=st.session_state.top_nav
+        if "side_nav" in st.session_state and st.session_state.active_page in secondary_pages:
+            st.session_state.side_nav=st.session_state.active_page
+
+    def _sync_side_nav():
+        st.session_state.active_page=st.session_state.side_nav
+        if "top_nav" in st.session_state and st.session_state.active_page in top_pages:
+            st.session_state.top_nav=st.session_state.active_page
+
+    page_top=st.radio("MAIN NAVIGATION",top_pages,index=top_pages.index(st.session_state.get("active_page")) if st.session_state.get("active_page") in top_pages else 0,horizontal=True,label_visibility="collapsed",key="top_nav",on_change=_sync_top_nav)
     page=st.session_state.get("active_page",page_top)
-    if page not in top_pages and page not in secondary_pages:
+    if page not in top_pages and page not in secondary_pages and page!="AI Match Assistant":
         page="Overview"
         st.session_state.active_page=page
-        st.markdown("---")
-        if st.button("Sign out",use_container_width=True):
-            st.session_state.authenticated=False; st.session_state.student_id=None
-            try:
-                if st.user.is_logged_in:
-                    st.logout()
-            except (KeyError, AttributeError, RuntimeError):
-                pass
+
+    # Floating Match Assistant launcher, kept separate from the primary navigation.
+    with st.container(key="ai_float_launcher"):
+        float_label="✕ Close Match Assistant" if page=="AI Match Assistant" else "✦ AI Match"
+        if st.button(float_label,key="ai_float_button",type="primary",use_container_width=True):
+            st.session_state.active_page="Overview" if page=="AI Match Assistant" else "AI Match Assistant"
             st.rerun()
-        st.caption("AIRICE '26 · Vibe Coding Challenge")
     students=load_students(db)
     st.markdown("""
     <section class="hero hero-grid">
