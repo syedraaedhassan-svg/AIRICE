@@ -1,7 +1,7 @@
-import os, hashlib, hmac, secrets
+import os, hashlib, hmac, secrets, base64
 from datetime import datetime
 import streamlit as st
-from sqlalchemy import create_engine, String, Integer, DateTime, ForeignKey, Text, select
+from sqlalchemy import create_engine, String, Integer, DateTime, ForeignKey, Text, select, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 st.set_page_config(page_title="SkillSwap | Student Skill Exchange", page_icon="🔁", layout="wide", initial_sidebar_state="expanded")
@@ -16,6 +16,7 @@ class Student(Base):
     email: Mapped[str] = mapped_column(String(180), unique=True, index=True)
     university: Mapped[str] = mapped_column(String(180), default="")
     bio: Mapped[str] = mapped_column(Text, default="")
+    avatar_data: Mapped[str | None] = mapped_column(Text, nullable=True)
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     skills: Mapped[list["Skill"]] = relationship(back_populates="student", cascade="all, delete-orphan")
@@ -197,16 +198,11 @@ with SessionLocal() as db:
         st.markdown("""
         <section class="auth-wrap">
           <div class="brand-lockup">
-            <svg class="brand-symbol" viewBox="0 0 120 92" role="img" aria-label="Two students exchanging knowledge">
-              <defs><linearGradient id="swapRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3945"/><stop offset="1" stop-color="#c90016"/></linearGradient></defs>
-              <circle cx="27" cy="25" r="13" fill="#fff"/>
-              <path d="M7 75c1-22 8-34 20-34s20 12 21 34" fill="#fff"/>
-              <circle cx="93" cy="25" r="13" fill="url(#swapRed)"/>
-              <path d="M72 75c1-22 9-34 21-34s19 12 20 34" fill="url(#swapRed)"/>
-              <path d="M39 49c10-11 22-14 35-9" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
-              <path d="m67 31 10 9-12 5" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M81 62c-10 11-22 14-35 9" fill="none" stroke="#e31825" stroke-width="6" stroke-linecap="round"/>
-              <path d="m53 80-10-9 12-5" fill="none" stroke="#e31825" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            <svg class="brand-symbol" viewBox="0 0 120 92" role="img" aria-label="Students exchanging knowledge">
+              <circle cx="27" cy="25" r="13" fill="#fff"/><path d="M7 75c1-22 8-34 20-34s20 12 21 34" fill="#fff"/>
+              <circle cx="93" cy="25" r="13" fill="#e31825"/><path d="M72 75c1-22 9-34 21-34s19 12 20 34" fill="#e31825"/>
+              <path d="M39 49c10-11 22-14 35-9" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="m67 31 10 9-12 5" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M81 62c-10 11-22 14-35 9" fill="none" stroke="#e31825" stroke-width="6" stroke-linecap="round"/><path d="m53 80-10-9 12-5" fill="none" stroke="#e31825" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <div class="brand-word">Skill<span>Swap</span></div>
           </div>
@@ -217,45 +213,45 @@ with SessionLocal() as db:
         </section>
         """,unsafe_allow_html=True)
         signin,signup,google=st.tabs(["Sign in","Create account","Google"])
-            with signin:
-                st.markdown("### Welcome back")
-                st.caption("Sign in to continue your learning journey.")
-                with st.form("signin_form"):
-                    email=st.text_input("Student email",placeholder="you@university.edu")
-                    password=st.text_input("Password",type="password",placeholder="Enter your password")
-                    submit=st.form_submit_button("Sign in",type="primary",use_container_width=True)
-                    if submit:
-                        person=db.query(Student).filter(Student.email==email.strip().lower()).first()
-                        if person and person.password_hash and check_password(password,person.password_hash):
-                            st.session_state.student_id=person.id; st.session_state.authenticated=True
-                            st.session_state.profile_setup=False; st.rerun()
-                        else: st.error("Email or password is incorrect.")
-            with signup:
-                st.markdown("### Create your account")
-                st.caption("Join the community and start exchanging skills.")
-                with st.form("signup_form"):
-                    name=st.text_input("Full name",placeholder="Your name")
-                    email=st.text_input("Student email",placeholder="you@university.edu")
-                    password=st.text_input("Create password",type="password",placeholder="At least 8 characters")
-                    confirm=st.text_input("Confirm password",type="password")
-                    submit=st.form_submit_button("Create account",type="primary",use_container_width=True)
-                    if submit:
-                        normalized=email.strip().lower()
-                        if not name.strip() or "@" not in normalized: st.error("Enter your name and a valid email.")
-                        elif len(password)<8: st.error("Use a password with at least 8 characters.")
-                        elif password!=confirm: st.error("The passwords do not match.")
-                        elif db.query(Student).filter(Student.email==normalized).first(): st.error("An account with this email already exists. Sign in instead.")
-                        else:
-                            person=Student(name=name.strip(),email=normalized,password_hash=make_password_hash(password))
-                            db.add(person); db.commit()
-                            st.session_state.student_id=person.id; st.session_state.authenticated=True
-                            st.session_state.profile_setup=True; st.rerun()
-            with google:
-                st.markdown("### Continue with Google")
-                st.caption("Securely sign in with your Google account.")
-                if st.button("Continue with Google",type="primary",use_container_width=True):
-                    try: st.login()
-                    except Exception: st.warning("Google sign-in will activate after the OAuth settings are added to Streamlit Secrets.")
+        with signin:
+            st.markdown("### Welcome back")
+            st.caption("Sign in to continue your learning journey.")
+            with st.form("signin_form"):
+                email=st.text_input("Student email",placeholder="you@university.edu")
+                password=st.text_input("Password",type="password",placeholder="Enter your password")
+                submit=st.form_submit_button("Sign in",type="primary",use_container_width=True)
+                if submit:
+                    person=db.query(Student).filter(Student.email==email.strip().lower()).first()
+                    if person and person.password_hash and check_password(password,person.password_hash):
+                        st.session_state.student_id=person.id; st.session_state.authenticated=True
+                        st.session_state.profile_setup=False; st.rerun()
+                    else: st.error("Email or password is incorrect.")
+        with signup:
+            st.markdown("### Create your account")
+            st.caption("Join the community and start exchanging skills.")
+            with st.form("signup_form"):
+                name=st.text_input("Full name",placeholder="Your name")
+                email=st.text_input("Student email",placeholder="you@university.edu")
+                password=st.text_input("Create password",type="password",placeholder="At least 8 characters")
+                confirm=st.text_input("Confirm password",type="password")
+                submit=st.form_submit_button("Create account",type="primary",use_container_width=True)
+                if submit:
+                    normalized=email.strip().lower()
+                    if not name.strip() or "@" not in normalized: st.error("Enter your name and a valid email.")
+                    elif len(password)<8: st.error("Use a password with at least 8 characters.")
+                    elif password!=confirm: st.error("The passwords do not match.")
+                    elif db.query(Student).filter(Student.email==normalized).first(): st.error("An account with this email already exists. Sign in instead.")
+                    else:
+                        person=Student(name=name.strip(),email=normalized,password_hash=make_password_hash(password))
+                        db.add(person); db.commit()
+                        st.session_state.student_id=person.id; st.session_state.authenticated=True
+                        st.session_state.profile_setup=True; st.rerun()
+        with google:
+            st.markdown("### Continue with Google")
+            st.caption("Securely sign in with your Google account.")
+            if st.button("Continue with Google",type="primary",use_container_width=True):
+                try: st.login()
+                except Exception: st.warning("Google sign-in will activate after the OAuth settings are added to Streamlit Secrets.")
         st.stop()
 
     current=db.get(Student,st.session_state.get("student_id"))
@@ -267,6 +263,7 @@ with SessionLocal() as db:
         with st.form("first_profile_setup"):
             university=st.text_input("University / institution")
             bio=st.text_area("A little about you",placeholder="Your interests, experience and what you enjoy sharing…")
+            avatar=st.file_uploader("Profile picture (optional)",type=["png","jpg","jpeg","webp"],help="Upload a square photo if possible. Maximum 2 MB.")
             offered=st.text_input("Skills you can teach",placeholder="Python, graphic design, video editing")
             wanted=st.text_input("Skills you want to learn",placeholder="UI/UX, public speaking, robotics")
             save=st.form_submit_button("Save profile and enter SkillSwap",type="primary",use_container_width=True)
@@ -275,6 +272,10 @@ with SessionLocal() as db:
                     st.error("Add at least one skill you can teach and one skill you want to learn.")
                 else:
                     current.university=university.strip(); current.bio=bio.strip()
+                    if avatar is not None:
+                        if len(avatar.getvalue()) > 2*1024*1024:
+                            st.error("Profile picture must be 2 MB or smaller."); st.stop()
+                        current.avatar_data=base64.b64encode(avatar.getvalue()).decode("ascii")
                     current.skills.clear()
                     current.skills.extend([Skill(name=x,kind="offer") for x in split_skills(offered)])
                     current.skills.extend([Skill(name=x,kind="want") for x in split_skills(wanted)])
@@ -441,17 +442,25 @@ with SessionLocal() as db:
         if not current:
             st.info("Create your first profile from the Overview page.")
         else:
+            if current.avatar_data:
+                try: st.image(base64.b64decode(current.avatar_data),width=112,caption="Your profile picture")
+                except Exception: st.caption("Profile picture preview unavailable.")
             with st.form("edit_profile"):
                 name=st.text_input("Full name",value=current.name)
                 university=st.text_input("University",value=current.university or "")
                 bio=st.text_area("About you",value=current.bio or "",placeholder="What do you enjoy teaching? What are you hoping to learn?")
+                avatar=st.file_uploader("Change profile picture (optional)",type=["png","jpg","jpeg","webp"],help="Maximum 2 MB.")
+                remove_avatar=st.checkbox("Remove current profile picture",value=False) if current.avatar_data else False
                 offered=st.text_input("Skills you offer (comma-separated)",value=", ".join(skills_for(current,"offer")))
                 wanted=st.text_input("Skills you want to learn (comma-separated)",value=", ".join(skills_for(current,"want")))
                 save=st.form_submit_button("Save profile",type="primary",use_container_width=True)
                 if save:
                     if not name.strip(): st.error("Name cannot be empty.")
+                    elif avatar is not None and len(avatar.getvalue()) > 2*1024*1024: st.error("Profile picture must be 2 MB or smaller.")
                     else:
                         current.name=name.strip(); current.university=university.strip(); current.bio=bio.strip()
+                        if remove_avatar: current.avatar_data=None
+                        elif avatar is not None: current.avatar_data=base64.b64encode(avatar.getvalue()).decode("ascii")
                         current.skills.clear()
                         current.skills.extend([Skill(name=x,kind="offer") for x in split_skills(offered)])
                         current.skills.extend([Skill(name=x,kind="want") for x in split_skills(wanted)])
